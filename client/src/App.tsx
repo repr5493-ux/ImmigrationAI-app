@@ -1,28 +1,68 @@
-import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
+import React, { useEffect } from "react";
+import { Switch, Route, useLocation } from "wouter";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { I18nProvider } from "@/lib/i18n";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { Layout } from "@/components/layout/Layout";
+
+// Pages
+import Home from "@/pages/home";
+import AuthPage from "@/pages/auth";
+import Dashboard from "@/pages/dashboard";
+import LawyerDashboard from "@/pages/lawyer-dashboard";
 import NotFound from "@/pages/not-found";
+
+function ProtectedRoute({ component: Component, role }: { component: React.ComponentType, role?: 'staff' | 'applicant' }) {
+  const { user, isLoading } = useAuth();
+  const [_, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      setLocation("/auth");
+    } else if (!isLoading && role && user?.role !== role) {
+      setLocation(user?.role === 'staff' ? '/lawyer' : '/dashboard');
+    }
+  }, [user, isLoading, setLocation, role]);
+
+  if (isLoading || !user) return null; // Or loading spinner
+  return <Component />;
+}
 
 function Router() {
   return (
-    <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/auth" component={AuthPage} />
+        
+        <Route path="/dashboard">
+          <ProtectedRoute component={Dashboard} role="applicant" />
+        </Route>
+        
+        <Route path="/lawyer">
+          <ProtectedRoute component={LawyerDashboard} role="staff" />
+        </Route>
+
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <TooltipProvider>
+            <Router />
+            <Toaster />
+          </TooltipProvider>
+        </AuthProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }
