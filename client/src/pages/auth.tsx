@@ -1,105 +1,105 @@
-import React from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+import React, { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { motion } from "framer-motion";
+import { ArrowLeft, Loader2 } from "lucide-react";
 
-const formSchema = z.object({
-  email: z.string().email(),
-});
+// Reusing components to match prototype style
+const Button = ({ children, onClick, variant='primary', className='', disabled=false, type='button' }: any) => {
+  const base = "px-6 py-3 rounded-xl font-bold transition-all transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer";
+  const styles: any = {
+    primary: "bg-brand-600 text-white shadow-lg shadow-brand-500/30 hover:bg-brand-700",
+    secondary: "bg-white text-slate-700 border hover:bg-slate-50 dark:bg-slate-800 dark:text-white dark:border-slate-700",
+  };
+  return (
+    <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${styles[variant]} ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+      {children}
+    </button>
+  );
+};
+
+const Input = ({ label, id, error, hint, ...props }: any) => (
+  <div className="mb-4">
+    <label htmlFor={id} className="block text-xs font-bold uppercase text-slate-500 mb-1">{label}</label>
+    <input id={id} {...props} className={`w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border focus:ring-2 outline-none transition ${error ? 'border-danger-600 focus:ring-danger-600' : 'border-slate-200 dark:border-slate-700 focus:ring-brand-500'}`} />
+    {hint && <p className="text-xs text-slate-400 mt-1">{hint}</p>}
+    {error && <p className="text-xs text-danger-600 mt-1">{error}</p>}
+  </div>
+);
 
 export default function AuthPage() {
+  const [location, setLocation] = useLocation();
   const { login } = useAuth();
-  const { t } = useI18n();
   
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: { email: "" },
-  });
+  // Get role from query param
+  const searchParams = new URLSearchParams(window.location.search);
+  const type = searchParams.get("role") === 'staff' ? 'staff' : 'applicant';
 
-  const onSubmit = (values: z.infer<typeof formSchema>, role: "staff" | "applicant") => {
-    login(values.email, role);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<any>({});
+
+  const validate = () => {
+    const e: any = {};
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) e.email = "Please enter a valid email.";
+    if (!password || password.length < 6) e.password = "Password must be at least 6 characters.";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const submit = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!validate()) return;
+    setLoading(true);
+    setTimeout(() => {
+      login(email, type);
+      setLoading(false);
+    }, 600);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md"
-      >
-        <div className="mb-8 text-center">
-          <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-white font-bold text-xl mx-auto mb-4 shadow-lg shadow-primary/30">
-            IA
-          </div>
-          <h1 className="text-2xl font-bold">{t("auth.loginTitle")}</h1>
-          <p className="text-muted-foreground">{t("auth.loginSub")}</p>
+    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-100">
+      <div className="w-full max-w-md bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-xl animate-slide-up border border-slate-100 dark:border-slate-700">
+        <button onClick={() => setLocation('/')} className="mb-6 flex gap-2 text-slate-500 font-bold hover:text-brand-600 items-center transition-colors">
+          <ArrowLeft size={18} /> Back
+        </button>
+        
+        <h2 className="text-3xl font-extrabold mb-2 text-slate-900 dark:text-white">
+          {type === 'staff' ? 'Lawyer Access' : 'Applicant Login'}
+        </h2>
+        <p className="text-slate-500 mb-8">Enter your details to access the portal.</p>
+        
+        <form onSubmit={submit} noValidate>
+          <Input 
+            label="Email Address" 
+            id="auth-email" 
+            type="email" 
+            required 
+            value={email} 
+            onChange={(e: any) => setEmail(e.target.value)} 
+            placeholder="name@email.com" 
+            error={errors.email}
+          />
+          <Input 
+            label="Password" 
+            id="auth-pass" 
+            type="password" 
+            required 
+            value={password} 
+            onChange={(e: any) => setPassword(e.target.value)} 
+            placeholder="••••••••" 
+            error={errors.password} 
+            hint="Min 6 characters"
+          />
+          <Button type="submit" className="w-full py-4 mt-4 h-14 text-lg shadow-brand-500/40" disabled={loading}>
+            {loading ? <Loader2 className="animate-spin" /> : "Sign In"}
+          </Button>
+        </form>
+        
+        <div className="mt-6 text-center text-sm text-slate-400">
+          <p>Don't have an account? <span className="text-brand-600 font-bold cursor-pointer hover:underline">Register</span></p>
         </div>
-
-        <Card className="border-none shadow-xl">
-          <CardContent className="pt-6">
-            <Tabs defaultValue="applicant">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="applicant">Applicant</TabsTrigger>
-                <TabsTrigger value="staff">Partner</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="applicant">
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit((v) => onSubmit(v, 'applicant'))} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>{t("auth.emailLabel")}</FormLabel>
-                          <FormControl>
-                            <Input placeholder="name@example.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="submit" className="w-full h-11 text-base" disabled={form.formState.isSubmitting}>
-                      {t("auth.clientLogin")}
-                    </Button>
-                  </form>
-                </Form>
-              </TabsContent>
-
-              <TabsContent value="staff">
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit((v) => onSubmit(v, 'staff'))} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>{t("auth.emailLabel")}</FormLabel>
-                          <FormControl>
-                            <Input placeholder="partner@lawfirm.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="submit" className="w-full h-11 text-base" variant="secondary" disabled={form.formState.isSubmitting}>
-                      {t("auth.staffLogin")}
-                    </Button>
-                  </form>
-                </Form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </motion.div>
+      </div>
     </div>
   );
 }

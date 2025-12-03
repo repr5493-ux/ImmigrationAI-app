@@ -1,277 +1,275 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { ArrowRight, CheckCircle, Circle, FileText, Map, MessageSquare, Bot, Loader2, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { 
+  LayoutDashboard, 
+  FileText, 
+  MessageSquare, 
+  LogOut, 
+  CheckCircle, 
+  Circle, 
+  ArrowRight,
+  Download,
+  Send,
+  User,
+  X
+} from "lucide-react";
 
-type Message = {
-  role: 'user' | 'ai';
-  text: string;
+// Prototype Components
+const Button = ({ children, onClick, variant='primary', className='', disabled=false, ...props }: any) => {
+  const base = "px-4 py-2 rounded-xl font-bold transition-all transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-sm";
+  const styles: any = {
+    primary: "bg-brand-600 text-white shadow-lg shadow-brand-500/30 hover:bg-brand-700",
+    secondary: "bg-white text-slate-700 border hover:bg-slate-50 dark:bg-slate-800 dark:text-white dark:border-slate-700",
+    ghost: "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+  };
+  return (
+    <button onClick={onClick} disabled={disabled} className={`${base} ${styles[variant]} ${className} ${disabled ? 'opacity-50' : ''}`} {...props}>
+      {children}
+    </button>
+  );
 };
 
-export default function Dashboard() {
-  const { user } = useAuth();
+const Modal = ({ isOpen, onClose, title, children }: any) => {
+  useEffect(() => {
+    const esc = (e: any) => { if (e.key === 'Escape') onClose?.(); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [onClose]);
+  if (!isOpen) return null;
+  return (
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in p-4">
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl w-full max-w-md shadow-2xl relative animate-slide-up">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xl font-bold">{title}</h3>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X size={20}/></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+export default function UserDash() {
+  const { user, logout } = useAuth();
   const { t } = useI18n();
   const { toast } = useToast();
-  const [progress, setProgress] = useState(35);
   
-  // Chat State
-  const [messages, setMessages] = useState<Message[]>([
-    { role: 'ai', text: "Hello! I am your immigration assistant. Ask me anything about the UK Skilled Worker visa or German Opportunity Card." }
-  ]);
-  const [input, setInput] = useState("");
+  const [activeTab, setActiveTab] = useState('roadmap');
+  const [aiText, setAiText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Tools State
-  const [generating, setGenerating] = useState<string | null>(null);
+  const [chatMsgs, setChatMsgs] = useState([{role: 'ai', text: "Hello! I am your visa assistant. How can I help?", ts: new Date().toISOString()}]);
+  const [chatIn, setChatIn] = useState("");
+  const [requestModal, setRequestModal] = useState(false);
+  
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMsgs]);
+
+  const generateDoc = () => {
+    setIsTyping(true);
+    setAiText("");
+    const fullText = `Dear Consular Officer,\n\nI am applying for the Skilled Worker visa for the UK. I have 5+ years of experience in Software Development, strong English proficiency, and a clean immigration history.\n\nI believe I am a strong candidate and meet the core requirements.\n\nSincerely,\n${user?.name}`;
+    
+    let i = 0;
+    const interval = setInterval(() => {
+      setAiText(prev => prev + fullText.charAt(i));
+      i++;
+      if (i >= fullText.length) {
+        clearInterval(interval);
+        setIsTyping(false);
+        toast({ title: "Document Generated", className: "bg-green-50 text-green-800 border-green-200" });
+      }
+    }, 15);
+  };
+
+  const sendChat = (e: any) => {
+    e.preventDefault();
+    const text = chatIn.trim();
+    if(!text) return;
+    
+    setChatMsgs(prev => [...prev, {role:'user', text, ts: new Date().toISOString()}]);
+    setChatIn("");
+    
+    // Mock Response
+    setTimeout(() => {
+      let reply = "I can help with that. Please consult a lawyer for specifics.";
+      const q = text.toLowerCase();
+      if (q.includes('price') || q.includes('cost')) reply = "Our standard consultation fee is $150. Full support starts at $1500.";
+      else if (q.includes('uk')) reply = "For the UK, you need a Certificate of Sponsorship and B1 English.";
+      else if (q.includes('germany')) reply = "Germany's Opportunity Card requires 6 points based on language, age, and skills.";
+      
+      setChatMsgs(prev => [...prev, {role: 'ai', text: reply, ts: new Date().toISOString()}]);
+    }, 1000);
+  };
 
   if (!user) return null;
 
-  const handleSend = () => {
-    if (!input.trim()) return;
-    
-    const userMsg = input;
-    setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
-    setInput("");
-    setIsTyping(true);
-
-    // Simulate AI response
-    setTimeout(() => {
-      let response = "I can help with that. For the Skilled Worker visa, you need a confirmed job offer from a UK employer who's approved by the Home Office.";
-      if (userMsg.toLowerCase().includes("germany")) {
-        response = "For the German Opportunity Card (Chancenkarte), you need 6 points based on language skills, age, qualification, and professional experience.";
-      } else if (userMsg.toLowerCase().includes("cost") || userMsg.toLowerCase().includes("fee")) {
-        response = "The standard application fee ranges from £625 to £1,423 depending on your stay duration. You'll also need to pay the healthcare surcharge.";
-      }
-
-      setMessages(prev => [...prev, { role: 'ai', text: response }]);
-      setIsTyping(false);
-    }, 1500);
-  };
-
-  const handleGenerate = (tool: string) => {
-    setGenerating(tool);
-    toast({
-      title: "AI Processing",
-      description: `Generating your ${tool}... This usually takes about 5-10 seconds.`,
-    });
-
-    setTimeout(() => {
-      setGenerating(null);
-      toast({
-        title: "Success",
-        description: `Your ${tool} has been generated and saved to your documents.`,
-        className: "bg-green-50 border-green-200 text-green-800"
-      });
-    }, 3000);
-  };
-
   return (
-    <div className="container mx-auto px-4 py-8 animate-in fade-in duration-500">
-      <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">{t("dash.welcome")} {user.name}</h1>
-          <p className="text-muted-foreground">Here is your immigration roadmap.</p>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 flex flex-col md:flex-row">
+      
+      {/* Sidebar */}
+      <aside className="w-full md:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-screen sticky top-0">
+        <div className="p-6">
+          <h2 className="font-extrabold text-xl text-brand-600 flex items-center gap-2">
+             <div className="w-8 h-8 bg-brand-100 rounded-lg flex items-center justify-center text-brand-600">IA</div>
+             ImmigrationAI
+          </h2>
         </div>
-        <div className="flex gap-3">
-           <Button variant="outline" onClick={() => {
-             toast({ title: "Docs Updated", description: "Your document list has been refreshed from the server." });
-           }}>
-             Sync Data
+        
+        <nav className="flex-1 px-4 space-y-2">
+          {[
+            { id: 'roadmap', icon: LayoutDashboard, label: t.dash.roadmap },
+            { id: 'docs', icon: FileText, label: t.dash.docs },
+            { id: 'chat', icon: MessageSquare, label: t.dash.chat }
+          ].map(item => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === item.id ? 'bg-brand-50 text-brand-600 dark:bg-slate-800 dark:text-brand-400' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+            >
+              <item.icon size={18} /> {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-3 mb-4 px-2">
+            <div className="w-10 h-10 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center font-bold">
+              {user.name[0]}
+            </div>
+            <div className="overflow-hidden">
+              <p className="text-sm font-bold truncate">{user.name}</p>
+              <p className="text-xs text-slate-400 truncate">{user.email}</p>
+            </div>
+          </div>
+          <Button variant="ghost" className="w-full justify-start text-red-500 hover:bg-red-50 hover:text-red-600" onClick={logout}>
+            <LogOut size={18} /> {t.dash.logout}
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+        <header className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold">{t.dash.welcome} {user.name}</h1>
+            <p className="text-slate-500">Here is your immigration overview.</p>
+          </div>
+          <Button onClick={() => setRequestModal(true)} className="hidden md:flex">{t.dash.lawyer}</Button>
+        </header>
+
+        {activeTab === 'roadmap' && (
+          <div className="animate-fade-in space-y-6">
+            <div className="glass-card p-6 rounded-2xl border-l-4 border-brand-500">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold text-lg">Skilled Worker Visa (UK)</h3>
+                <span className="bg-brand-100 text-brand-700 px-3 py-1 rounded-full text-xs font-bold">In Progress</span>
+              </div>
+              <div className="w-full bg-slate-200 rounded-full h-2.5 mb-4 dark:bg-slate-700">
+                <div className="bg-brand-600 h-2.5 rounded-full" style={{width: '35%'}}></div>
+              </div>
+              <p className="text-sm text-slate-500">You have completed 2 of 6 steps.</p>
+            </div>
+
+            <div className="grid gap-4">
+              {[
+                { title: 'Eligibility Check', status: 'done' },
+                { title: 'Document Collection', status: 'current' },
+                { title: 'Translation', status: 'pending' },
+                { title: 'Application Submit', status: 'pending' }
+              ].map((step, i) => (
+                <div key={i} className={`p-4 rounded-xl border flex items-center gap-4 ${step.status === 'current' ? 'bg-white shadow-md border-brand-200 dark:bg-slate-800 dark:border-slate-700' : 'bg-slate-50 border-transparent dark:bg-slate-900/50'}`}>
+                   {step.status === 'done' ? <CheckCircle className="text-success-600" /> : <Circle className={step.status === 'current' ? 'text-brand-600' : 'text-slate-300'} />}
+                   <div className="flex-1">
+                     <h4 className={`font-bold ${step.status === 'pending' ? 'text-slate-400' : ''}`}>{step.title}</h4>
+                   </div>
+                   {step.status === 'current' && <Button size="sm" className="py-1 px-3 text-xs h-8">Continue</Button>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'docs' && (
+          <div className="animate-fade-in grid md:grid-cols-2 gap-6 h-full">
+            <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+               <h3 className="font-bold text-xl mb-4">AI Document Generator</h3>
+               <p className="text-slate-500 mb-6 text-sm">Generate cover letters, CVs, and explanations instantly.</p>
+               
+               <div className="space-y-3">
+                 <button onClick={generateDoc} className="w-full p-4 border border-slate-200 rounded-xl flex items-center justify-between hover:border-brand-500 hover:bg-brand-50 transition-all group">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-purple-100 p-2 rounded-lg text-purple-600"><FileText size={20} /></div>
+                      <span className="font-bold">Motivation Letter</span>
+                    </div>
+                    <ArrowRight size={18} className="text-slate-300 group-hover:text-brand-500" />
+                 </button>
+               </div>
+            </div>
+
+            <div className="bg-slate-900 text-white p-6 rounded-2xl font-mono text-sm leading-relaxed relative overflow-hidden flex flex-col">
+               <div className="absolute top-0 right-0 p-4 text-slate-500 text-xs font-sans font-bold uppercase tracking-wider">Preview</div>
+               {aiText ? (
+                 <div className="whitespace-pre-wrap animate-fade-in flex-1">{aiText}</div>
+               ) : (
+                 <div className="flex items-center justify-center h-full text-slate-600 italic">
+                   Select a document to generate...
+                 </div>
+               )}
+               {aiText && !isTyping && (
+                 <Button variant="secondary" className="mt-4 self-end" onClick={() => toast({ title: "Downloaded" })}>
+                   <Download size={16} /> Download
+                 </Button>
+               )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'chat' && (
+          <div className="animate-fade-in h-[calc(100vh-140px)] flex flex-col bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+             <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/50 dark:bg-slate-900/50">
+               {chatMsgs.map((m, i) => (
+                 <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                   <div className={`max-w-[80%] p-3 rounded-2xl text-sm shadow-sm ${m.role === 'user' ? 'bg-brand-600 text-white rounded-tr-none' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-tl-none border border-slate-100 dark:border-slate-700'}`}>
+                     {m.text}
+                   </div>
+                 </div>
+               ))}
+               <div ref={chatEndRef} />
+             </div>
+             <form onSubmit={sendChat} className="p-4 bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 flex gap-2">
+               <input 
+                 value={chatIn} 
+                 onChange={e => setChatIn(e.target.value)}
+                 className="flex-1 bg-slate-100 dark:bg-slate-900 border-none rounded-xl px-4 py-2 focus:ring-2 focus:ring-brand-500 outline-none"
+                 placeholder={t.tools.chatP}
+               />
+               <Button type="submit" size="icon" className="px-3"><Send size={18}/></Button>
+             </form>
+          </div>
+        )}
+      </main>
+
+      {/* Lawyer Request Modal */}
+      <Modal isOpen={requestModal} onClose={() => setRequestModal(false)} title="Request Consultation">
+        <p className="text-slate-500 mb-4 text-sm">Connect with a verified immigration lawyer for a case review.</p>
+        <div className="space-y-4">
+           <div>
+             <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Visa Type</label>
+             <select className="w-full p-3 rounded-xl bg-slate-50 border outline-none">
+               <option>Skilled Worker (UK)</option>
+               <option>Opportunity Card (Germany)</option>
+             </select>
+           </div>
+           <Button className="w-full" onClick={() => { setRequestModal(false); toast({ title: "Request Sent", className: "bg-green-50 text-green-800" }); }}>
+             Send Request ($150)
            </Button>
         </div>
-      </header>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Content Area */}
-        <div className="lg:col-span-2 space-y-8">
-          
-          {/* Roadmap Card */}
-          <Card className="border-primary/20 shadow-md overflow-hidden bg-white dark:bg-slate-900">
-            <div className="h-1.5 bg-primary w-full"></div>
-            <CardHeader className="pb-2">
-              <div className="flex justify-between items-center">
-                <CardTitle className="flex items-center gap-2">
-                  <Map className="w-5 h-5 text-primary" />
-                  {t("dash.roadmap")}
-                </CardTitle>
-                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">On Track</Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-6">
-                <div className="flex justify-between text-sm mb-2">
-                  <span className="text-muted-foreground">Application Progress</span>
-                  <span className="font-bold text-primary">{progress}%</span>
-                </div>
-                <Progress value={progress} className="h-2" />
-              </div>
-
-              <div className="space-y-4">
-                {[
-                  { title: "Eligibility Check", status: "done", date: "Oct 12" },
-                  { title: "Document Collection", status: "current", date: "Due: Nov 01" },
-                  { title: "Translation & Verification", status: "pending", date: "Est: Nov 15" },
-                  { title: "Visa Application", status: "pending", date: "Est: Dec 01" }
-                ].map((step, i) => (
-                  <div key={i} className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all">
-                    {step.status === 'done' ? (
-                      <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0">
-                        <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
-                      </div>
-                    ) : step.status === 'current' ? (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <div className="w-3 h-3 bg-primary rounded-full animate-pulse shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>
-                      </div>
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                         <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600" />
-                      </div>
-                    )}
-                    <div className="flex-1">
-                      <p className={`font-medium ${step.status === 'pending' ? 'text-muted-foreground' : ''}`}>
-                        {step.title}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{step.date}</p>
-                    </div>
-                    {step.status === 'current' && (
-                      <Button size="sm">Continue</Button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* AI Tools Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bot className="w-5 h-5 text-purple-500" />
-                {t("dash.docs")} & Tools
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div 
-                  className="p-5 border rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition cursor-pointer group relative overflow-hidden"
-                  onClick={() => handleGenerate('CV')}
-                >
-                  <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Badge variant="secondary" className="text-xs">AI Powered</Badge>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center text-blue-600 mb-4">
-                    {generating === 'CV' ? <Loader2 className="w-6 h-6 animate-spin" /> : <FileText className="w-6 h-6" />}
-                  </div>
-                  <h4 className="font-bold mb-1 text-lg">CV Builder</h4>
-                  <p className="text-sm text-muted-foreground mb-4">Auto-format your experience for UK/EU standards.</p>
-                  <span className="text-sm font-bold text-primary flex items-center group-hover:translate-x-1 transition-transform">
-                    {t("tools.gen")} <ArrowRight className="w-4 h-4 ml-1" />
-                  </span>
-                </div>
-                
-                <div 
-                  className="p-5 border rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition cursor-pointer group relative overflow-hidden"
-                  onClick={() => handleGenerate('Motivation Letter')}
-                >
-                  <div className="absolute top-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                     <Badge variant="secondary" className="text-xs">AI Powered</Badge>
-                  </div>
-                  <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center text-purple-600 mb-4">
-                    {generating === 'Motivation Letter' ? <Loader2 className="w-6 h-6 animate-spin" /> : <MessageSquare className="w-6 h-6" />}
-                  </div>
-                  <h4 className="font-bold mb-1 text-lg">Motivation Letter</h4>
-                  <p className="text-sm text-muted-foreground mb-4">Draft a compelling personal statement in seconds.</p>
-                  <span className="text-sm font-bold text-primary flex items-center group-hover:translate-x-1 transition-transform">
-                    {t("tools.gen")} <ArrowRight className="w-4 h-4 ml-1" />
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
-          <Card className="bg-gradient-to-br from-slate-900 to-slate-800 text-white border-none shadow-xl relative overflow-hidden">
-            <div className="absolute -right-10 -top-10 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
-            <CardHeader>
-              <CardTitle className="text-white relative z-10">Need Expert Help?</CardTitle>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <p className="text-slate-300 mb-6 text-sm leading-relaxed">
-                Get your documents reviewed by a verified immigration lawyer to ensure 100% compliance.
-              </p>
-              <Button className="w-full bg-white text-slate-900 hover:bg-slate-100 font-bold">
-                {t("dash.lawyer")}
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="flex flex-col h-[500px]">
-            <CardHeader className="border-b pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Bot className="w-4 h-4 text-primary" />
-                {t("dash.chat")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 flex flex-col p-0">
-              <ScrollArea className="flex-1 p-4" ref={scrollRef}>
-                <div className="space-y-4">
-                  {messages.map((m, i) => (
-                    <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <div 
-                        className={`max-w-[85%] p-3 rounded-2xl text-sm ${
-                          m.role === 'user' 
-                            ? 'bg-primary text-white rounded-tr-none' 
-                            : 'bg-slate-100 dark:bg-slate-800 rounded-tl-none text-foreground'
-                        }`}
-                      >
-                        {m.text}
-                      </div>
-                    </div>
-                  ))}
-                  {isTyping && (
-                     <div className="flex justify-start">
-                      <div className="bg-slate-100 dark:bg-slate-800 p-3 rounded-2xl rounded-tl-none flex gap-1 items-center">
-                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div>
-                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-75"></div>
-                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-150"></div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </ScrollArea>
-              <div className="p-3 border-t bg-slate-50 dark:bg-slate-900/50">
-                <div className="flex gap-2">
-                  <input 
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                    className="flex-1 bg-background border rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                    placeholder={t("tools.chatP")}
-                  />
-                  <Button size="icon" className="rounded-full shrink-0" onClick={handleSend} disabled={!input.trim() || isTyping}>
-                    <Send className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      </Modal>
     </div>
   );
 }

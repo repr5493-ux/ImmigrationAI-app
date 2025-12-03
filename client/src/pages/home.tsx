@@ -1,108 +1,158 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
-import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Check, Globe, Shield, Users, ArrowRight, Plane } from "lucide-react";
-import { motion } from "framer-motion";
-import heroImage from "@assets/generated_images/modern_european_cityscape_with_abstract_digital_data_overlay_representing_migration.png";
+import { Plane, ArrowRight, Check, Menu, X } from "lucide-react";
+
+// Custom Components for this page to match prototype exactly
+const Button = ({ children, onClick, variant='primary', className='', ...props }: any) => {
+  const base = "px-6 py-3 rounded-xl font-bold transition-all transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer";
+  const styles: any = {
+    primary: "bg-brand-600 text-white shadow-lg shadow-brand-500/30 hover:bg-brand-700",
+    secondary: "bg-white text-slate-700 border hover:bg-slate-50 dark:bg-slate-800 dark:text-white dark:border-slate-700",
+    outline: "border-2 border-brand-600 text-brand-600 hover:bg-brand-50 dark:border-brand-400 dark:text-brand-400 dark:hover:bg-slate-800",
+    ghost: "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+  };
+  return (
+    <button onClick={onClick} className={`${base} ${styles[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const Input = ({ label, id, ...props }: any) => (
+  <div className="mb-4">
+    <label htmlFor={id} className="block text-xs font-bold uppercase text-slate-500 mb-1">{label}</label>
+    <input id={id} {...props} className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-brand-500 outline-none transition" />
+  </div>
+);
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, lang, setLang } = useI18n();
+  const [_, setLocation] = useLocation();
+  const [age, setAge] = useState(25);
+  const [score, setScore] = useState(65);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const fadeIn = {
-    initial: { opacity: 0, y: 20 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.6 }
+  useEffect(() => {
+    let s = 40;
+    if (age < 35) s += 20;
+    if (age >= 18) s += 10;
+    setScore(Math.max(5, Math.min(95, s)));
+  }, [age]);
+
+  const goLogin = (role: string) => {
+    setLocation(`/auth?role=${role}`);
   };
 
   return (
-    <div className="flex flex-col w-full">
-      {/* Hero Section */}
-      <section className="relative h-[90vh] min-h-[600px] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src={heroImage} 
-            alt="European Cityscape" 
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-background"></div>
-        </div>
+    <div className="min-h-screen relative overflow-hidden font-sans text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-950">
+      {/* Background Blob */}
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-brand-500/10 rounded-full blur-[120px] -z-10 animate-pulse-slow"></div>
 
-        <div className="relative z-10 container mx-auto px-4 text-center text-white max-w-4xl">
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-sm font-medium mb-6">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-              </span>
-              {t("hero.trusted")}
-            </div>
-            
-            <h1 className="text-5xl md:text-7xl font-heading font-bold mb-6 leading-tight tracking-tight">
-              {t("hero.title")}
-            </h1>
-            
-            <p className="text-xl md:text-2xl text-white/80 mb-10 max-w-2xl mx-auto font-light">
-              {t("hero.sub")}
-            </p>
-            
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/auth">
-                <Button size="lg" className="text-lg h-14 px-8 rounded-full shadow-xl shadow-primary/20 hover:scale-105 transition-transform">
-                  {t("hero.cta")} <ArrowRight className="ml-2 w-5 h-5" />
-                </Button>
-              </Link>
-            </div>
-          </motion.div>
+      {/* Navigation */}
+      <nav className="glass fixed w-full z-40 px-6 py-4 flex justify-between items-center">
+        <div className="flex items-center gap-2 text-brand-700 dark:text-brand-400 font-bold text-xl">
+          <Plane className="text-brand-600" /> ImmigrationAI
         </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="py-24 bg-background">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { icon: Globe, title: "Global Access", desc: "Expert guidance for UK, Germany, and Poland visas." },
-              { icon: Shield, title: "AI Verified", desc: "Smart eligibility checks reduce refusal risks by 90%." },
-              { icon: Users, title: "Community", desc: "Join 10,000+ Uzbek citizens on the same journey." }
-            ].map((feature, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.2 }}
-                className="p-8 rounded-2xl bg-card border border-border hover:border-primary/20 hover:shadow-lg transition-all group"
-              >
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform">
-                  <feature.icon className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">{feature.desc}</p>
-              </motion.div>
+        
+        {/* Desktop Nav */}
+        <div className="hidden md:flex gap-2 items-center">
+          <div role="group" aria-label="Language switcher" className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mr-2">
+            {['en','uz','ru'].map(l => (
+              <button key={l} onClick={()=>setLang(l as any)}
+                      className={`px-2 py-1 text-xs font-bold rounded transition-all ${lang===l ? 'bg-white shadow dark:bg-slate-600' : 'text-slate-500'}`}>
+                {l.toUpperCase()}
+              </button>
             ))}
           </div>
+          <Button variant="secondary" className="py-2 px-4 text-sm h-10" onClick={() => goLogin('staff')}>Partner</Button>
+          <Button className="py-2 px-4 text-sm h-10" onClick={() => goLogin('applicant')}>{t.nav.login}</Button>
         </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className="py-24 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-100 dark:border-slate-800">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to start your journey?</h2>
-          <p className="text-muted-foreground max-w-xl mx-auto mb-8">
-            Join thousands of others who have successfully relocated using ImmigrationAI's smart platform.
-          </p>
-          <Link href="/auth">
-            <Button size="lg" variant="outline" className="border-primary text-primary hover:bg-primary/5 h-12 px-8">
-              Start Free Assessment
-            </Button>
-          </Link>
+        {/* Mobile Menu Toggle */}
+        <button className="md:hidden p-2" onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X /> : <Menu />}
+        </button>
+      </nav>
+
+      {/* Mobile Menu */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-30 bg-white dark:bg-slate-900 pt-24 px-6 md:hidden animate-fade-in">
+          <div className="flex flex-col gap-4">
+             <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg w-fit mb-4">
+                {['en','uz','ru'].map(l => (
+                  <button key={l} onClick={()=>setLang(l as any)}
+                          className={`px-4 py-2 text-sm font-bold rounded ${lang===l ? 'bg-white shadow dark:bg-slate-600' : 'text-slate-500'}`}>
+                    {l.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            <Button variant="secondary" className="w-full justify-start" onClick={() => goLogin('staff')}>Partner Portal</Button>
+            <Button className="w-full justify-start" onClick={() => goLogin('applicant')}>{t.nav.login}</Button>
+          </div>
         </div>
-      </section>
+      )}
+
+      {/* Hero Section */}
+      <div className="pt-32 pb-20 px-6 max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+        <div className="animate-slide-up">
+          <h1 className="text-5xl md:text-6xl font-extrabold mb-6 leading-tight text-slate-900 dark:text-white">
+            {t.hero.title} <br/><span className="text-brand-500">AI Powered.</span>
+          </h1>
+          <p className="text-xl text-slate-500 mb-8 max-w-lg leading-relaxed">{t.hero.sub}</p>
+          <div className="flex flex-wrap gap-4">
+            <Button onClick={() => goLogin('applicant')}>{t.hero.cta} <ArrowRight size={18}/></Button>
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-500 pl-2">
+              <div className="flex -space-x-3">
+                {[1,2,3].map(i => (
+                  <div key={i} className="w-10 h-10 rounded-full bg-slate-200 border-2 border-white dark:border-slate-900 overflow-hidden">
+                    <img alt={`User ${i}`} src={`https://i.pravatar.cc/100?img=${i+10}`} />
+                  </div>
+                ))}
+              </div>
+              <span className="ml-2">{t.hero.trusted}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Eligibility Card */}
+        <div className="glass-card p-8 rounded-3xl relative animate-slide-up" style={{animationDelay: '0.2s'}}>
+          <div className="absolute -top-4 -right-4 bg-white dark:bg-slate-800 p-3 rounded-xl shadow-xl flex gap-2 items-center animate-bounce border border-slate-100 dark:border-slate-700">
+            <div className="bg-success-100 text-success-600 p-1 rounded"><Check size={16} /></div>
+            <span className="font-bold text-sm">Visa Approved</span>
+          </div>
+          
+          <h3 className="font-bold text-xl mb-6">Eligibility Check</h3>
+          
+          <Input 
+            label="Age" 
+            id="elig-age" 
+            type="range" 
+            min="18" 
+            max="60" 
+            value={age} 
+            onChange={(e: any) => setAge(parseInt(e.target.value))} 
+            className="accent-brand-600 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer w-full"
+          />
+          
+          <div className="flex justify-between text-sm font-bold mb-8 text-slate-400">
+            <span>18 y.o</span> 
+            <span className="text-brand-600 bg-brand-50 px-2 py-1 rounded">{age} y.o</span> 
+            <span>60 y.o</span>
+          </div>
+          
+          <div className="bg-slate-900 text-white p-6 rounded-2xl flex justify-between items-center shadow-lg shadow-brand-900/20">
+            <div>
+              <p className="text-slate-400 text-xs font-bold uppercase mb-1">Probability</p>
+              <p className="text-4xl font-extrabold text-brand-100">{score}%</p>
+            </div>
+            <div className="relative h-12 w-12">
+               <div className="absolute inset-0 border-4 border-brand-500/30 rounded-full"></div>
+               <div className="absolute inset-0 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
