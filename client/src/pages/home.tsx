@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n";
-import { Plane, ArrowRight, Check, Menu, X, Play, Shield, Users, Globe, Star } from "lucide-react";
+import { Plane, ArrowRight, Check, Menu, X, Play, Shield, Users, Globe, Star, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LiveButton, AnimatedCard } from "@/components/ui/live-elements";
-import heroBg from "@assets/generated_images/abstract_futuristic_data_flow_background_with_neon_blue_and_purple_gradients,_glassmorphism_texture.png";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import heroBg from "@assets/generated_images/abstract_futuristic_data_flow_background_with_neon_blue_and_purple_gradients,_glassmorphism_texture.png"; // Keep existing asset or use new one if preferred
 
 export default function Home() {
   const { t, lang, setLang } = useI18n();
@@ -25,49 +26,52 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden font-sans text-slate-800 dark:text-slate-100 bg-slate-900">
-      {/* Background Image */}
-      <div className="absolute inset-0 z-0">
-        <img src={heroBg} className="w-full h-full object-cover opacity-40 mix-blend-screen" alt="Background" />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/20 via-slate-900/60 to-slate-900"></div>
+    <div className="min-h-screen relative overflow-hidden font-sans text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
+      
+      {/* Modern Geometric Background */}
+      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-[40%] -right-[20%] w-[80%] h-[80%] bg-brand-500/10 dark:bg-brand-500/20 rounded-full blur-[120px] animate-float"></div>
+        <div className="absolute top-[20%] -left-[10%] w-[60%] h-[60%] bg-accent-500/10 dark:bg-accent-500/20 rounded-full blur-[100px] animate-pulse-slow"></div>
       </div>
 
-      {/* Floating Orbs */}
-      <div className="absolute top-20 left-20 w-64 h-64 bg-brand-500/20 rounded-full blur-[100px] animate-pulse-slow"></div>
-      <div className="absolute bottom-20 right-20 w-96 h-96 bg-purple-500/20 rounded-full blur-[120px] animate-float"></div>
-
       {/* Navigation */}
-      <nav className="fixed w-full z-50 px-6 py-4 transition-all duration-300 bg-white/5 backdrop-blur-md border-b border-white/10">
+      <nav className="fixed w-full z-50 px-6 py-4 transition-all duration-300 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/50 dark:border-slate-800">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3 font-extrabold text-2xl text-white tracking-tight"
+            className="flex items-center gap-3 font-extrabold text-2xl tracking-tight cursor-pointer"
+            onClick={() => setLocation('/')}
           >
-            <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center shadow-lg shadow-brand-500/50">
-              <Plane className="text-white transform -rotate-45" fill="currentColor" size={20} />
+            <div className="w-10 h-10 bg-gradient-to-br from-brand-600 to-brand-400 rounded-xl flex items-center justify-center shadow-lg shadow-brand-500/20 text-white">
+              <Plane className="transform -rotate-45" size={20} strokeWidth={2.5} />
             </div>
-            ImmigrationAI
+            <span className="text-slate-900 dark:text-white">Immigration<span className="text-brand-600 dark:text-brand-400">AI</span></span>
           </motion.div>
           
           {/* Desktop Nav */}
           <div className="hidden md:flex gap-4 items-center">
-            <div className="bg-white/10 p-1 rounded-xl flex backdrop-blur-sm border border-white/5">
+            <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex border border-slate-200 dark:border-slate-700">
               {['en','uz','ru'].map(l => (
                 <button key={l} onClick={()=>setLang(l as any)}
-                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all uppercase ${lang===l ? 'bg-brand-600 text-white shadow-lg' : 'text-slate-300 hover:bg-white/10'}`}>
+                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all uppercase ${lang===l ? 'bg-white dark:bg-slate-700 shadow-sm text-brand-600 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>
                   {l}
                 </button>
               ))}
             </div>
-            <LiveButton variant="ghost" className="text-white hover:bg-white/10" onClick={() => goLogin('staff')}>Partner</LiveButton>
+            <ThemeToggle />
+            <div className="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
+            <LiveButton variant="ghost" onClick={() => goLogin('staff')}>Partner</LiveButton>
             <LiveButton variant="primary" onClick={() => goLogin('applicant')} icon={ArrowRight}>{t.nav.login}</LiveButton>
           </div>
 
           {/* Mobile Menu Toggle */}
-          <button className="md:hidden p-2 text-white" onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? <X /> : <Menu />}
-          </button>
+          <div className="flex gap-4 md:hidden items-center">
+             <ThemeToggle />
+             <button className="p-2 text-slate-900 dark:text-white" onClick={() => setMenuOpen(!menuOpen)}>
+               {menuOpen ? <X /> : <Menu />}
+             </button>
+          </div>
         </div>
       </nav>
 
@@ -78,19 +82,19 @@ export default function Home() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="fixed inset-0 z-40 bg-slate-900 pt-24 px-6 md:hidden"
+            className="fixed inset-0 z-40 bg-white dark:bg-slate-950 pt-24 px-6 md:hidden"
           >
             <div className="flex flex-col gap-4">
-               <div className="flex bg-slate-800 p-1 rounded-lg w-fit mb-4">
+               <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-lg w-fit mb-4 self-center">
                   {['en','uz','ru'].map(l => (
                     <button key={l} onClick={()=>setLang(l as any)}
-                            className={`px-4 py-2 text-sm font-bold rounded uppercase ${lang===l ? 'bg-brand-600 text-white' : 'text-slate-400'}`}>
+                            className={`px-6 py-3 text-sm font-bold rounded-lg uppercase ${lang===l ? 'bg-white dark:bg-slate-800 shadow-sm text-brand-600 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>
                       {l}
                     </button>
                   ))}
                 </div>
-              <LiveButton variant="secondary" className="w-full justify-start" onClick={() => goLogin('staff')}>Partner Portal</LiveButton>
-              <LiveButton className="w-full justify-start" onClick={() => goLogin('applicant')}>{t.nav.login}</LiveButton>
+              <LiveButton variant="secondary" className="w-full justify-start py-4" onClick={() => goLogin('staff')}>Partner Portal</LiveButton>
+              <LiveButton variant="primary" className="w-full justify-start py-4" onClick={() => goLogin('applicant')}>{t.nav.login}</LiveButton>
             </div>
           </motion.div>
         )}
@@ -103,103 +107,109 @@ export default function Home() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
         >
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300 text-sm font-bold mb-6 backdrop-blur-md">
-            <span className="relative flex h-2 w-2">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 dark:bg-brand-900/30 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-sm font-bold mb-8">
+            <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-500"></span>
             </span>
             AI-Powered Visa Assistant V2.0
           </div>
           
-          <h1 className="text-6xl md:text-7xl font-extrabold mb-6 leading-tight text-white drop-shadow-xl">
+          <h1 className="text-5xl md:text-7xl font-extrabold mb-6 leading-[1.1] tracking-tight text-slate-900 dark:text-white">
             {t.hero.title} <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-purple-400 animate-pulse-glow">
+            <span className="text-gradient">
               AI Powered.
             </span>
           </h1>
           
-          <p className="text-xl text-slate-300 mb-10 max-w-lg leading-relaxed font-light">
+          <p className="text-xl text-slate-600 dark:text-slate-400 mb-10 max-w-lg leading-relaxed font-medium">
             {t.hero.sub} We simplify the complex legal journey into a clear, guided path using advanced AI.
           </p>
           
-          <div className="flex flex-wrap gap-4 items-center">
-            <LiveButton size="lg" onClick={() => goLogin('applicant')} icon={Play}>
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <LiveButton size="lg" onClick={() => goLogin('applicant')} icon={Play} className="w-full sm:w-auto px-8">
               {t.hero.cta}
             </LiveButton>
-            <div className="flex items-center gap-3 pl-4 border-l border-white/10">
-              <div className="flex -space-x-4">
+            
+            <div className="flex items-center gap-4 px-6 py-3 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 backdrop-blur-sm">
+              <div className="flex -space-x-3">
                 {[1,2,3,4].map(i => (
-                  <div key={i} className="w-12 h-12 rounded-full border-2 border-slate-900 overflow-hidden shadow-lg">
+                  <div key={i} className="w-10 h-10 rounded-full border-2 border-white dark:border-slate-800 overflow-hidden shadow-sm">
                     <img alt={`User ${i}`} src={`https://i.pravatar.cc/100?img=${i+10}`} className="w-full h-full object-cover" />
                   </div>
                 ))}
               </div>
               <div className="text-sm">
-                <p className="font-bold text-white flex items-center gap-1">4.9/5 <Star size={12} className="fill-yellow-400 text-yellow-400"/></p>
-                <p className="text-slate-400">{t.hero.trusted}</p>
+                <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1">4.9/5 <Star size={14} className="fill-yellow-400 text-yellow-400"/></p>
+                <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">{t.hero.trusted}</p>
               </div>
             </div>
           </div>
         </motion.div>
 
         {/* Interactive Card */}
-        <div className="relative perspective-1000">
+        <div className="relative perspective-1000 group">
+          <div className="absolute inset-0 bg-gradient-to-tr from-brand-500 to-accent-500 rounded-[2.5rem] blur-2xl opacity-20 group-hover:opacity-30 transition-opacity duration-500 transform rotate-3 scale-105"></div>
+          
           <motion.div 
-            initial={{ rotateY: 10, opacity: 0 }}
+            initial={{ rotateY: 5, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
             transition={{ duration: 1, type: "spring" }}
-            className="glass-card p-8 rounded-[2rem] border-t border-white/20 shadow-2xl bg-gradient-to-br from-white/10 to-white/5 relative overflow-hidden"
+            className="glass-card p-8 md:p-10 rounded-[2rem] border-t border-white/60 dark:border-white/10 bg-gradient-to-br from-white/80 to-white/40 dark:from-slate-800/80 dark:to-slate-900/40 relative overflow-hidden z-10"
           >
             {/* Floating Badge */}
             <motion.div 
-              animate={{ y: [0, -10, 0] }}
+              animate={{ y: [0, -8, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-8 right-8 bg-green-500/20 backdrop-blur-md border border-green-500/30 text-green-300 px-4 py-2 rounded-xl shadow-lg flex gap-2 items-center"
+              className="absolute top-8 right-8 bg-white dark:bg-slate-800/90 backdrop-blur-md border border-green-200 dark:border-green-900 text-green-600 dark:text-green-400 px-4 py-2 rounded-xl shadow-lg flex gap-2 items-center"
             >
-              <div className="bg-green-500 p-1 rounded-full"><Check size={12} className="text-slate-900" strokeWidth={4} /></div>
+              <div className="bg-green-100 dark:bg-green-900/50 p-1 rounded-full"><Check size={14} strokeWidth={3} /></div>
               <span className="font-bold text-sm">High Probability</span>
             </motion.div>
             
-            <h3 className="font-bold text-2xl mb-8 text-white flex items-center gap-3">
-              <Shield className="text-brand-400" /> Eligibility Check
+            <h3 className="font-bold text-2xl mb-8 text-slate-900 dark:text-white flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400">
+                 <Shield size={24} />
+              </div>
+              Eligibility Check
             </h3>
             
             <div className="space-y-8">
               <div>
-                <div className="flex justify-between text-sm font-bold mb-4 text-slate-300">
+                <div className="flex justify-between text-sm font-bold mb-4 text-slate-600 dark:text-slate-300">
                   <span>Applicant Age</span> 
-                  <span className="text-brand-400 text-lg">{age} years</span>
+                  <span className="text-brand-600 dark:text-brand-400 text-lg">{age} years</span>
                 </div>
                 <input 
                   type="range" 
                   min="18" max="60" 
                   value={age} 
                   onChange={(e: any) => setAge(parseInt(e.target.value))} 
-                  className="w-full h-3 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-500 hover:accent-brand-400 transition-all"
+                  className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-600 dark:accent-brand-500 hover:accent-brand-500 transition-all"
                 />
-                <div className="flex justify-between text-xs text-slate-500 mt-2 font-mono">
+                <div className="flex justify-between text-xs text-slate-400 mt-2 font-medium">
                   <span>18</span><span>60</span>
                 </div>
               </div>
 
-              <div className="bg-slate-800/50 rounded-2xl p-6 border border-white/5 flex items-center justify-between relative overflow-hidden">
+              <div className="bg-slate-50 dark:bg-slate-950 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 flex items-center justify-between relative overflow-hidden group-hover:border-brand-200 dark:group-hover:border-brand-800 transition-colors">
                 <div className="absolute inset-0 bg-brand-500/5 animate-pulse"></div>
                 <div>
-                  <p className="text-slate-400 text-xs font-bold uppercase mb-1 tracking-widest">Approval Chance</p>
+                  <p className="text-slate-500 text-xs font-bold uppercase mb-1 tracking-widest">Approval Chance</p>
                   <div className="flex items-end gap-2">
-                    <p className="text-5xl font-extrabold text-white tracking-tighter">{score}%</p>
-                    <span className="text-green-400 font-bold mb-2 text-sm">Excellent</span>
+                    <p className="text-5xl font-extrabold text-slate-900 dark:text-white tracking-tighter">{score}%</p>
+                    <span className="text-green-500 font-bold mb-2 text-sm bg-green-50 dark:bg-green-900/20 px-2 py-0.5 rounded">Excellent</span>
                   </div>
                 </div>
                 <div className="relative h-16 w-16 flex items-center justify-center">
                    <svg className="w-full h-full transform -rotate-90">
-                     <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-slate-700" />
+                     <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-slate-200 dark:text-slate-800" />
                      <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-brand-500" strokeDasharray={175} strokeDashoffset={175 - (175 * score) / 100} strokeLinecap="round" />
                    </svg>
                 </div>
               </div>
               
-              <LiveButton variant="secondary" className="w-full py-4" onClick={() => goLogin('applicant')}>
+              <LiveButton variant="secondary" className="w-full py-4 border-2 border-slate-100 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 bg-transparent" onClick={() => goLogin('applicant')}>
                 Full Assessment <ArrowRight size={16} />
               </LiveButton>
             </div>
@@ -208,13 +218,17 @@ export default function Home() {
       </div>
 
       {/* Features Section */}
-      <div className="py-24 bg-slate-900/50 backdrop-blur-sm relative z-10 border-t border-white/5">
+      <div className="py-24 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
         <div className="container mx-auto px-6">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+             <h2 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">Why Choose ImmigrationAI?</h2>
+             <p className="text-slate-500 dark:text-slate-400">We combine legal expertise with artificial intelligence to provide the fastest, most accurate immigration guidance available.</p>
+          </div>
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { icon: Globe, title: "Global Access", desc: "Expert guidance for UK, Germany, and Poland visas." },
-              { icon: Shield, title: "AI Verified", desc: "Smart eligibility checks reduce refusal risks by 90%." },
-              { icon: Users, title: "Community", desc: "Join 10,000+ Uzbek citizens on the same journey." }
+              { icon: Globe, title: "Global Access", desc: "Expert guidance for UK, Germany, and Poland visas from anywhere." },
+              { icon: Shield, title: "AI Verified", desc: "Smart eligibility checks reduce refusal risks by 90% before you apply." },
+              { icon: Users, title: "Community", desc: "Join 10,000+ Uzbek citizens sharing their journey and success." }
             ].map((f, i) => (
               <motion.div 
                 key={i}
@@ -222,13 +236,16 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.2 }}
-                className="p-8 rounded-3xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all group cursor-pointer"
+                className="p-8 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xl transition-all group cursor-pointer"
               >
-                <div className="w-14 h-14 bg-brand-500/10 rounded-2xl flex items-center justify-center text-brand-400 mb-6 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-14 h-14 bg-brand-100 dark:bg-brand-900/30 rounded-2xl flex items-center justify-center text-brand-600 dark:text-brand-400 mb-6 group-hover:scale-110 transition-transform duration-300">
                   <f.icon size={28} />
                 </div>
-                <h3 className="text-xl font-bold text-white mb-3">{f.title}</h3>
-                <p className="text-slate-400 leading-relaxed">{f.desc}</p>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                  {f.title}
+                  <ArrowUpRight size={16} className="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400" />
+                </h3>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{f.desc}</p>
               </motion.div>
             ))}
           </div>

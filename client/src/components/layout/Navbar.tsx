@@ -82,7 +82,7 @@ export function Navbar() {
                   Dashboard
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={logout} className="text-destructive">
-                  {t("dash.logout")}
+                  {t.dash.logout}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -90,12 +90,12 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link href="/auth">
                 <Button variant="ghost" className={!isScrolled && location === "/" ? "text-white hover:bg-white/10 hover:text-white" : ""}>
-                  {t("nav.login")}
+                  {t.nav.login}
                 </Button>
               </Link>
               <Link href="/auth">
                 <Button className="shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
-                  {t("nav.start")}
+                  {t.nav.start}
                 </Button>
               </Link>
             </div>
@@ -126,15 +126,15 @@ export function Navbar() {
                   <Button onClick={() => window.location.href = user.role === 'staff' ? '/lawyer' : '/dashboard'}>
                     Dashboard
                   </Button>
-                  <Button variant="destructive" onClick={logout}>{t("dash.logout")}</Button>
+                  <Button variant="destructive" onClick={logout}>{t.dash.logout}</Button>
                 </>
               ) : (
                 <>
                   <Link href="/auth">
-                    <Button variant="outline" className="w-full justify-start">{t("nav.login")}</Button>
+                    <Button variant="outline" className="w-full justify-start">{t.nav.login}</Button>
                   </Link>
                   <Link href="/auth">
-                    <Button className="w-full">{t("nav.start")}</Button>
+                    <Button className="w-full">{t.nav.start}</Button>
                   </Link>
                 </>
               )}
