@@ -4,17 +4,22 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev:client": "vite dev --port 5000",
-    "dev": "NODE_ENV=development tsx server/index.ts",
-    "build": "tsx script/build.ts",
-    "start": "NODE_ENV=production node dist/index.cjs",
-    "check": "tsc",
-    "db:push": "drizzle-kit push",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx server/migrate.ts",
-    "test": "vitest",
-    "test:e2e": "playwright test"
-  },
+  "dev:client": "vite dev --port 5000",
+  "dev": "NODE_ENV=development tsx server/index.ts",
+
+  "build": "npm run build:server && npm run build:client",
+  "build:server": "tsx script/build.ts",
+  "build:client": "cd client && npm install && npm run build",
+
+  "start": "NODE_ENV=production node dist/index.cjs",
+  "check": "tsc",
+  "db:push": "drizzle-kit push",
+  "db:generate": "drizzle-kit generate",
+  "db:migrate": "tsx server/migrate.ts",
+  "test": "vitest",
+  "test:e2e": "playwright test"
+}
+,
   "dependencies": {
     "@aws-sdk/client-s3": "^3.654.0",
     "@aws-sdk/s3-request-presigner": "^3.654.0",
