@@ -1,38 +1,20 @@
-# Build stage
-FROM node:20-alpine AS builder
-
-WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-COPY tsconfig.json ./
-
-# Install dependencies
-RUN npm ci
-
-# Copy source files
-COPY . .
-
-# Build the application
-RUN npm run build
-
 # Production stage
 FROM node:20-alpine AS production
 
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
-
-# Install production dependencies only
+# Copy package files and install production dependencies
+COPY package*.json ./ 
 RUN npm ci --only=production
 
-# Copy built files from builder
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/client/dist ./client/dist
+# Copy server build
+COPY dist ./dist
 
-# Copy necessary files
-COPY drizzle.config.ts ./
+# Copy frontend build (matches your current build output)
+COPY dist/public ./client/dist
+
+# Copy necessary config and shared files
+COPY drizzle.config.ts ./ 
 COPY shared ./shared
 
 # Expose port
@@ -44,4 +26,3 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 
 # Start the server
 CMD ["node", "dist/index.cjs"]
-
