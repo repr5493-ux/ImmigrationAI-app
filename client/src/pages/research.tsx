@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useAuth } from "@/lib/auth";
+import { useAuth, apiRequest } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Book, FileText, Globe, Calendar, Filter, Download, ExternalLink, ArrowLeft } from "lucide-react";
@@ -16,6 +16,20 @@ export default function Research() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [newItem, setNewItem] = useState({
+    title: "",
+    summary: "",
+    body: "",
+    category: "visa",
+    type: "guide",
+    source: "",
+    sourceUrl: "",
+    tags: "",
+  });
 
   const categories = [
     { id: "all", name: t.research.allResources, count: 150 },
@@ -25,74 +39,11 @@ export default function Research() {
     { id: "guides", name: t.research.guides, count: 15 }
   ];
 
-  const resources = [
-    {
-      id: 1,
-      title: "UK Skilled Worker Visa Requirements 2025",
-      category: "visa",
-      type: "Guide",
-      description: "Comprehensive guide covering all requirements, points system, and application process for UK Skilled Worker visas.",
-      date: "2025-01-15",
-      source: "UK Home Office",
-      tags: ["UK", "Skilled Worker", "Requirements"]
-    },
-    {
-      id: 2,
-      title: "Germany Opportunity Card (Chancenkarte) - Complete Guide",
-      category: "visa",
-      type: "Guide",
-      description: "Detailed information about the new Opportunity Card program, eligibility criteria, and application steps.",
-      date: "2025-01-10",
-      source: "German Federal Office",
-      tags: ["Germany", "Opportunity Card", "Work Visa"]
-    },
-    {
-      id: 3,
-      title: "Recent Changes to UK Immigration Rules",
-      category: "regulations",
-      type: "Regulation",
-      description: "Latest updates to UK immigration rules effective January 2025, including salary thresholds and occupation lists.",
-      date: "2025-01-05",
-      source: "UK Home Office",
-      tags: ["UK", "Regulations", "2025"]
-    },
-    {
-      id: 4,
-      title: "Case Study: Successful Skilled Worker Visa Application",
-      category: "cases",
-      type: "Case Study",
-      description: "Analysis of a successful application including document checklist, timeline, and key success factors.",
-      date: "2024-12-20",
-      source: "ImmigrationAI Database",
-      tags: ["Case Study", "Success", "UK"]
-    },
-    {
-      id: 5,
-      title: "English Language Requirements for UK Visas",
-      category: "guides",
-      type: "FAQ",
-      description: "Complete guide to English language requirements, accepted tests, and exemptions for various UK visa categories.",
-      date: "2024-12-15",
-      source: "UKVI",
-      tags: ["English", "Language", "Requirements"]
-    },
-    {
-      id: 6,
-      title: "EU Blue Card Requirements and Process",
-      category: "visa",
-      type: "Guide",
-      description: "Everything you need to know about the EU Blue Card for highly qualified workers, including eligibility and benefits.",
-      date: "2024-12-10",
-      source: "EU Commission",
-      tags: ["EU", "Blue Card", "Work Visa"]
-    }
-  ];
-
-  const filteredResources = resources.filter(resource => {
+  const filteredResources = items.filter(resource => {
     const matchesSearch = !searchQuery || 
       resource.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      resource.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      resource.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      resource.summary?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (resource.tags || []).some((tag: string) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
     
     const matchesCategory = selectedCategory === "all" || resource.category === selectedCategory;
     
@@ -102,10 +53,84 @@ export default function Research() {
   useEffect(() => {
     if (!user) {
       setLocation("/auth");
+      return;
     }
-  }, [user, setLocation]);
-  
+
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await apiRequest<{ items: any[] }>(
+          `/research?search=${encodeURIComponent(searchQuery)}&category=${selectedCategory}&language=${lang}`,
+        );
+        setItems(res.items);
+      } catch (e: any) {
+        setError(e.message || "Failed to load research library");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, [user, searchQuery, selectedCategory, lang, setLocation]);
+
   if (!user) return null;
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newItem.title || !newItem.summary || !newItem.body) {
+      toast({ title: "Validation error", description: "Please fill in title, summary and content", variant: "destructive" });
+      return;
+    }
+    try {
+      setCreating(true);
+      const slug = newItem.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      const created = await apiRequest<any>("/research", {
+        method: "POST",
+        body: JSON.stringify({
+          title: newItem.title,
+          slug,
+          summary: newItem.summary,
+          body: newItem.body,
+          category: newItem.category,
+          type: newItem.type,
+          language: lang,
+          tags: newItem.tags
+            ? newItem.tags.split(",").map((t) => t.trim()).filter(Boolean)
+            : [],
+          source: newItem.source || undefined,
+          sourceUrl: newItem.sourceUrl || undefined,
+        }),
+      });
+      setItems((prev) => [created, ...prev]);
+      setNewItem({
+        title: "",
+        summary: "",
+        body: "",
+        category: "visa",
+        type: "guide",
+        source: "",
+        sourceUrl: "",
+        tags: "",
+      });
+      toast({
+        title: "Article added",
+        description: "Thank you for contributing to the research library!",
+        className: "bg-green-50 text-green-900 border-green-200",
+      });
+    } catch (e: any) {
+      toast({
+        title: "Error",
+        description: e.message || "Failed to create article",
+        variant: "destructive",
+      });
+    } finally {
+      setCreating(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -177,22 +202,131 @@ export default function Research() {
           </div>
         </div>
 
+        {/* Contribute form (for all authenticated users) */}
+        <div className="mb-10">
+          <AnimatedCard>
+            <h2 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white flex items-center justify-between">
+              <span>Contribute to the library</span>
+            </h2>
+            <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Title</label>
+                <input
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  value={newItem.title}
+                  onChange={(e) => setNewItem({ ...newItem, title: e.target.value })}
+                  placeholder="e.g. Germany Job Seeker Visa checklist"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Category</label>
+                <select
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  value={newItem.category}
+                  onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
+                >
+                  <option value="visa">{t.research.visaRequirements}</option>
+                  <option value="cases">{t.research.caseLaw}</option>
+                  <option value="regulations">{t.research.regulations}</option>
+                  <option value="guides">{t.research.guides}</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Type</label>
+                <select
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  value={newItem.type}
+                  onChange={(e) => setNewItem({ ...newItem, type: e.target.value })}
+                >
+                  <option value="guide">Guide</option>
+                  <option value="case_study">Case Study</option>
+                  <option value="regulation">Regulation</option>
+                  <option value="faq">FAQ</option>
+                  <option value="blog">Blog</option>
+                  <option value="masterclass">Masterclass</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Source</label>
+                <input
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  value={newItem.source}
+                  onChange={(e) => setNewItem({ ...newItem, source: e.target.value })}
+                  placeholder="e.g. UK Home Office"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Source URL</label>
+                <input
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  value={newItem.sourceUrl}
+                  onChange={(e) => setNewItem({ ...newItem, sourceUrl: e.target.value })}
+                  placeholder="https://..."
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Tags (comma separated)</label>
+                <input
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                  value={newItem.tags}
+                  onChange={(e) => setNewItem({ ...newItem, tags: e.target.value })}
+                  placeholder="UK, Skilled Worker, Salary"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Short summary</label>
+                <textarea
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 h-20"
+                  value={newItem.summary}
+                  onChange={(e) => setNewItem({ ...newItem, summary: e.target.value })}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Full content</label>
+                <textarea
+                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 h-32"
+                  value={newItem.body}
+                  onChange={(e) => setNewItem({ ...newItem, body: e.target.value })}
+                />
+              </div>
+              <div className="md:col-span-2 flex justify-end">
+                <LiveButton type="submit" loading={creating} disabled={creating}>
+                  Add article
+                </LiveButton>
+              </div>
+            </form>
+          </AnimatedCard>
+        </div>
+
         {/* Resources Grid */}
         <div className="grid md:grid-cols-2 gap-6">
-          {filteredResources.map((resource, index) => (
+          {loading && (
+            <div className="text-center py-20 text-slate-400">
+              Loading research library...
+            </div>
+          )}
+          {!loading && error && (
+            <div className="text-center py-20 text-red-500">
+              {error}
+            </div>
+          )}
+          {!loading && !error && filteredResources.map((resource, index) => (
             <AnimatedCard key={resource.id} delay={index * 0.1} className="hover:shadow-xl transition-all cursor-pointer group">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
-                    {resource.type === "Guide" ? <Book className="text-brand-600 dark:text-brand-400" size={24} /> :
-                     resource.type === "Case Study" ? <FileText className="text-brand-600 dark:text-brand-400" size={24} /> :
+                    {resource.type === "guide" || resource.type === "Guide" ? <Book className="text-brand-600 dark:text-brand-400" size={24} /> :
+                     resource.type === "case_study" || resource.type === "Case Study" ? <FileText className="text-brand-600 dark:text-brand-400" size={24} /> :
                      <Globe className="text-brand-600 dark:text-brand-400" size={24} />}
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase">{resource.type}</span>
+                    <span className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase">
+                      {String(resource.type).replace("_", " ")}
+                    </span>
                     <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-1">
                       <Calendar size={12} />
-                      {new Date(resource.date).toLocaleDateString()}
+                      {new Date(resource.publishedAt || resource.createdAt).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
@@ -204,12 +338,12 @@ export default function Research() {
               </h3>
               
               <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-                {resource.description}
+                {resource.summary}
               </p>
 
               <div className="flex items-center justify-between">
                 <div className="flex gap-2 flex-wrap">
-                  {resource.tags.map(tag => (
+                  {(resource.tags || []).map((tag: string) => (
                     <span key={tag} className="px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                       {tag}
                     </span>

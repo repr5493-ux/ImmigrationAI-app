@@ -7,6 +7,7 @@ import documentRoutes from "./routes/documents";
 import aiRoutes from "./routes/ai";
 import statsRoutes from "./routes/stats";
 import healthRoutes from "./routes/health";
+import researchRoutes from "./routes/research";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -21,6 +22,7 @@ export async function registerRoutes(
   app.use("/api/documents", documentRoutes);
   app.use("/api/ai", aiRoutes);
   app.use("/api/stats", statsRoutes);
+  app.use("/api/research", researchRoutes);
 
   // Legacy compatibility routes (redirect to new endpoints)
   app.get("/api/leads", (req, res) => {

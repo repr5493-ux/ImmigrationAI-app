@@ -45,6 +45,23 @@ export const paymentProviderEnum = pgEnum("payment_provider", [
   "click"
 ]);
 
+export const researchCategoryEnum = pgEnum("research_category", [
+  "visa",
+  "cases",
+  "regulations",
+  "guides",
+  "other",
+]);
+
+export const researchTypeEnum = pgEnum("research_type", [
+  "guide",
+  "case_study",
+  "regulation",
+  "faq",
+  "blog",
+  "masterclass",
+]);
+
 // Users table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -187,6 +204,32 @@ export const refreshTokens = pgTable("refresh_tokens", {
   tokenIdx: index("refresh_tokens_token_idx").on(table.token),
 }));
 
+// Research articles / knowledge base
+export const researchArticles = pgTable("research_articles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  summary: text("summary"),
+  body: text("body"),
+  category: researchCategoryEnum("category").notNull().default("visa"),
+  type: researchTypeEnum("type").notNull().default("guide"),
+  language: varchar("language", { length: 5 }).notNull().default("en"),
+  tags: jsonb("tags"),
+  source: varchar("source", { length: 255 }),
+  sourceUrl: varchar("source_url", { length: 500 }),
+  publishedAt: timestamp("published_at"),
+  isPublished: boolean("is_published").notNull().default(true),
+  createdByUserId: varchar("created_by_user_id", { length: 255 }).references(() => users.id, { onDelete: "set null" }),
+  updatedByUserId: varchar("updated_by_user_id", { length: 255 }).references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  slugIdx: index("research_slug_idx").on(table.slug),
+  categoryIdx: index("research_category_idx").on(table.category),
+  languageIdx: index("research_language_idx").on(table.language),
+  publishedIdx: index("research_published_idx").on(table.isPublished, table.publishedAt),
+}));
+
 // Zod schemas for validation
 export const insertUserSchema = createInsertSchema(users, {
   email: z.string().email().max(255),
@@ -253,6 +296,29 @@ export const insertMessageSchema = createInsertSchema(messages, {
   attachments: true,
 });
 
+export const insertResearchArticleSchema = createInsertSchema(researchArticles, {
+  title: z.string().min(3).max(255),
+  slug: z.string().min(3).max(255).regex(/^[a-z0-9-]+$/),
+  summary: z.string().min(10).max(2000),
+  body: z.string().min(50).max(20000),
+  category: z.enum(["visa", "cases", "regulations", "guides", "other"]),
+  type: z.enum(["guide", "case_study", "regulation", "faq", "blog", "masterclass"]),
+  language: z.string().min(2).max(5),
+  tags: z.array(z.string().min(1)).optional(),
+  sourceUrl: z.string().url().optional().nullable(),
+}).pick({
+  title: true,
+  slug: true,
+  summary: true,
+  body: true,
+  category: true,
+  type: true,
+  language: true,
+  tags: true,
+  source: true,
+  sourceUrl: true,
+});
+
 // Type exports
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -268,3 +334,5 @@ export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type Message = typeof messages.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type RefreshToken = typeof refreshTokens.$inferSelect;
+export type InsertResearchArticle = z.infer<typeof insertResearchArticleSchema>;
+export type ResearchArticle = typeof researchArticles.$inferSelect;
