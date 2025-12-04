@@ -5,7 +5,7 @@ import { Plane, ArrowRight, Check, Menu, X, Play, Shield, Users, Globe, Star, Ar
 import { motion, AnimatePresence } from "framer-motion";
 import { LiveButton, AnimatedCard } from "@/components/ui/live-elements";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import heroBg from "@assets/generated_images/abstract_futuristic_data_flow_background_with_neon_blue_and_purple_gradients,_glassmorphism_texture.png"; // Keep existing asset or use new one if preferred
+// Background handled via CSS gradients - no image asset needed
 
 export default function Home() {
   const { t, lang, setLang } = useI18n();
@@ -21,7 +21,7 @@ export default function Home() {
     setScore(Math.max(5, Math.min(95, s)));
   }, [age]);
 
-  const goLogin = (role: string) => {
+  const goLogin = (role: "applicant" | "lawyer") => {
     setLocation(`/auth?role=${role}`);
   };
 
@@ -61,7 +61,9 @@ export default function Home() {
             </div>
             <ThemeToggle />
             <div className="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-2"></div>
-            <LiveButton variant="ghost" onClick={() => goLogin('staff')}>Partner</LiveButton>
+            <LiveButton variant="ghost" className="py-2 px-4 text-sm" onClick={() => setLocation('/features')}>Features</LiveButton>
+            <LiveButton variant="ghost" className="py-2 px-4 text-sm" onClick={() => setLocation('/pricing')}>Pricing</LiveButton>
+            <LiveButton variant="secondary" className="py-2 px-4 text-sm" onClick={() => goLogin('lawyer')}>Partner</LiveButton>
             <LiveButton variant="primary" onClick={() => goLogin('applicant')} icon={ArrowRight}>{t.nav.login}</LiveButton>
           </div>
 
@@ -93,7 +95,7 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-              <LiveButton variant="secondary" className="w-full justify-start py-4" onClick={() => goLogin('staff')}>Partner Portal</LiveButton>
+              <LiveButton variant="secondary" className="w-full justify-start py-4" onClick={() => goLogin('lawyer')}>Partner Portal</LiveButton>
               <LiveButton variant="primary" className="w-full justify-start py-4" onClick={() => goLogin('applicant')}>{t.nav.login}</LiveButton>
             </div>
           </motion.div>
@@ -192,24 +194,54 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-950 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 flex items-center justify-between relative overflow-hidden group-hover:border-brand-200 dark:group-hover:border-brand-800 transition-colors">
+              <motion.div 
+                className="bg-slate-50 dark:bg-slate-950 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 flex items-center justify-between relative overflow-hidden group-hover:border-brand-200 dark:group-hover:border-brand-800 transition-colors"
+                whileHover={{ scale: 1.02 }}
+                transition={{ type: "spring", stiffness: 300 }}
+              >
                 <div className="absolute inset-0 bg-brand-500/5 animate-pulse"></div>
                 <div>
                   <p className="text-slate-500 text-xs font-bold uppercase mb-1 tracking-widest">Approval Chance</p>
                   <div className="flex items-end gap-2">
-                    <p className="text-5xl font-extrabold text-slate-900 dark:text-white tracking-tighter">{score}%</p>
-                    <span className="text-green-500 font-bold mb-2 text-sm bg-green-50 dark:bg-green-900/20 px-2 py-0.5 rounded">Excellent</span>
+                    <motion.p 
+                      className="text-5xl font-extrabold text-slate-900 dark:text-white tracking-tighter"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.2, type: "spring" }}
+                    >
+                      {score}%
+                    </motion.p>
+                    <span className="text-green-500 font-bold mb-2 text-sm bg-green-50 dark:bg-green-900/20 px-2 py-0.5 rounded">
+                      {score >= 70 ? 'Excellent' : score >= 50 ? 'Good' : 'Fair'}
+                    </span>
                   </div>
                 </div>
                 <div className="relative h-16 w-16 flex items-center justify-center">
                    <svg className="w-full h-full transform -rotate-90">
                      <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-slate-200 dark:text-slate-800" />
-                     <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-brand-500" strokeDasharray={175} strokeDashoffset={175 - (175 * score) / 100} strokeLinecap="round" />
+                     <motion.circle 
+                       cx="32" 
+                       cy="32" 
+                       r="28" 
+                       stroke="currentColor" 
+                       strokeWidth="6" 
+                       fill="transparent" 
+                       className="text-brand-500" 
+                       strokeDasharray={175} 
+                       initial={{ strokeDashoffset: 175 }}
+                       animate={{ strokeDashoffset: 175 - (175 * score) / 100 }}
+                       transition={{ duration: 1.5, ease: "easeOut" }}
+                       strokeLinecap="round" 
+                     />
                    </svg>
                 </div>
-              </div>
+              </motion.div>
               
-              <LiveButton variant="secondary" className="w-full py-4 border-2 border-slate-100 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 bg-transparent" onClick={() => goLogin('applicant')}>
+              <LiveButton 
+                variant="secondary" 
+                className="w-full py-4 border-2 border-slate-100 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-500 bg-transparent" 
+                onClick={() => goLogin('applicant')}
+              >
                 Full Assessment <ArrowRight size={16} />
               </LiveButton>
             </div>
@@ -249,6 +281,86 @@ export default function Home() {
               </motion.div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Testimonials Section */}
+      <div className="py-24 bg-slate-50 dark:bg-slate-900/50">
+        <div className="container mx-auto px-6">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <h2 className="text-3xl font-bold mb-4 text-slate-900 dark:text-white">Trusted by Thousands</h2>
+            <p className="text-slate-500 dark:text-slate-400">See what our users say about ImmigrationAI</p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            {[
+              {
+                name: "Sarah Johnson",
+                role: "Immigration Lawyer",
+                company: "Johnson & Associates",
+                content: "ImmigrationAI has transformed how I work. The AI document drafting saves me 10+ hours per week. It's like having a brilliant associate that never sleeps.",
+                rating: 5
+              },
+              {
+                name: "Ahmed Hassan",
+                role: "Software Engineer",
+                company: "Tech Solutions Ltd",
+                content: "The eligibility checker helped me understand my options clearly. The AI chat answered all my questions about UK visa requirements. Highly recommended!",
+                rating: 5
+              },
+              {
+                name: "Maria Rodriguez",
+                role: "HR Manager",
+                company: "Global Corp",
+                content: "We use ImmigrationAI for all our employee visa applications. The case management system is excellent, and the success rate has improved significantly.",
+                rating: 5
+              }
+            ].map((testimonial, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-xl transition-all cursor-pointer"
+                whileHover={{ y: -5, scale: 1.02 }}
+              >
+                <div className="flex gap-1 mb-4">
+                  {[...Array(testimonial.rating)].map((_, j) => (
+                    <Star key={j} size={16} className="fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+                <p className="text-slate-700 dark:text-slate-300 mb-6 leading-relaxed">"{testimonial.content}"</p>
+                <div>
+                  <p className="font-bold text-slate-900 dark:text-white">{testimonial.name}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{testimonial.role}, {testimonial.company}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* CTA Section */}
+      <div className="py-24 bg-gradient-to-r from-brand-600 to-purple-600 text-white">
+        <div className="container mx-auto px-6 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-4xl md:text-5xl font-extrabold mb-6">Ready to Get Started?</h2>
+            <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
+              Join thousands of users who trust ImmigrationAI for their immigration journey. Start your free trial today.
+            </p>
+            <div className="flex gap-4 justify-center flex-wrap">
+              <LiveButton variant="secondary" size="lg" onClick={() => goLogin('applicant')}>
+                Start Free Trial <ArrowRight size={20} />
+              </LiveButton>
+              <LiveButton variant="outline" size="lg" onClick={() => setLocation('/pricing')} className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                View Pricing
+              </LiveButton>
+            </div>
+          </motion.div>
         </div>
       </div>
     </div>

@@ -13,9 +13,12 @@ import Home from "@/pages/home";
 import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import LawyerDashboard from "@/pages/lawyer-dashboard";
+import Pricing from "@/pages/pricing";
+import Features from "@/pages/features";
+import Research from "@/pages/research";
 import NotFound from "@/pages/not-found";
 
-function ProtectedRoute({ component: Component, role }: { component: React.ComponentType, role?: 'staff' | 'applicant' }) {
+function ProtectedRoute({ component: Component, role }: { component: React.ComponentType, role?: 'lawyer' | 'applicant' | 'admin' }) {
   const { user, isLoading } = useAuth();
   const [_, setLocation] = useLocation();
 
@@ -23,7 +26,7 @@ function ProtectedRoute({ component: Component, role }: { component: React.Compo
     if (!isLoading && !user) {
       setLocation("/auth");
     } else if (!isLoading && role && user?.role !== role) {
-      setLocation(user?.role === 'staff' ? '/lawyer' : '/dashboard');
+      setLocation(user?.role === 'lawyer' || user?.role === 'admin' ? '/lawyer' : '/dashboard');
     }
   }, [user, isLoading, setLocation, role]);
 
@@ -37,13 +40,19 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/auth" component={AuthPage} />
+        <Route path="/pricing" component={Pricing} />
+        <Route path="/features" component={Features} />
+        
+        <Route path="/research">
+          <Research />
+        </Route>
         
         <Route path="/dashboard">
           <ProtectedRoute component={Dashboard} role="applicant" />
         </Route>
         
         <Route path="/lawyer">
-          <ProtectedRoute component={LawyerDashboard} role="staff" />
+          <ProtectedRoute component={LawyerDashboard} role="lawyer" />
         </Route>
 
         <Route component={NotFound} />

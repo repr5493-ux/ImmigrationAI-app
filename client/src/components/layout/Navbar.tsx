@@ -78,7 +78,7 @@ export function Navbar() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => window.location.href = user.role === 'staff' ? '/lawyer' : '/dashboard'}>
+                <DropdownMenuItem onClick={() => window.location.href = user.role === 'lawyer' || user.role === 'admin' ? '/lawyer' : '/dashboard'}>
                   Dashboard
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={logout} className="text-destructive">
@@ -123,7 +123,7 @@ export function Navbar() {
                     <p className="font-medium">{user.name}</p>
                     <p className="text-sm text-muted-foreground">{user.email}</p>
                   </div>
-                  <Button onClick={() => window.location.href = user.role === 'staff' ? '/lawyer' : '/dashboard'}>
+                  <Button onClick={() => window.location.href = user.role === 'lawyer' || user.role === 'admin' ? '/lawyer' : '/dashboard'}>
                     Dashboard
                   </Button>
                   <Button variant="destructive" onClick={logout}>{t.dash.logout}</Button>

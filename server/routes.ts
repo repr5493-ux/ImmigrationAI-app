@@ -1,16 +1,32 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { logger } from "./lib/logger";
+import authRoutes from "./routes/auth";
+import applicationRoutes from "./routes/applications";
+import documentRoutes from "./routes/documents";
+import aiRoutes from "./routes/ai";
+import statsRoutes from "./routes/stats";
+import healthRoutes from "./routes/health";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Health check (no auth required)
+  app.use("/health", healthRoutes);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // API routes
+  app.use("/api/auth", authRoutes);
+  app.use("/api/applications", applicationRoutes);
+  app.use("/api/documents", documentRoutes);
+  app.use("/api/ai", aiRoutes);
+  app.use("/api/stats", statsRoutes);
 
+  // Legacy compatibility routes (redirect to new endpoints)
+  app.get("/api/leads", (req, res) => {
+    res.redirect("/api/applications");
+  });
+
+  logger.info("API routes registered");
   return httpServer;
 }

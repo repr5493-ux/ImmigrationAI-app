@@ -1,7 +1,16 @@
-import express, { type Request, Response, NextFunction } from "express";
+import express from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { corsMiddleware, helmetMiddleware, apiLimiter } from "./middleware/security";
+import { requestLogger } from "./lib/logger";
+import { errorHandler } from "./middleware/errorHandler";
+import { logger } from "./lib/logger";
+import cookieParser from "cookie-parser";
+import { testConnection } from "./db";
+
+// Load environment variables
+import "dotenv/config";
 
 const app = express();
 const httpServer = createServer(app);
@@ -12,87 +21,69 @@ declare module "http" {
   }
 }
 
+// Trust proxy (for Railway/Heroku)
+app.set("trust proxy", 1);
+
+// Security middleware (order matters!)
+app.use(helmetMiddleware);
+app.use(corsMiddleware);
+app.use(cookieParser());
+
+// Body parsing
 app.use(
   express.json({
+    limit: "10mb",
     verify: (req, _res, buf) => {
       req.rawBody = buf;
     },
   }),
 );
+app.use(express.urlencoded({ extended: false, limit: "10mb" }));
 
-app.use(express.urlencoded({ extended: false }));
+// Request logging
+app.use(requestLogger);
 
-export function log(message: string, source = "express") {
-  const formattedTime = new Date().toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
-  });
-
-  console.log(`${formattedTime} [${source}] ${message}`);
-}
-
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
+// Rate limiting (applied to all routes, can be overridden per route)
+app.use("/api", apiLimiter);
 
 (async () => {
-  await registerRoutes(httpServer, app);
+  try {
+    // Test database connection
+    const dbConnected = await testConnection();
+    if (!dbConnected) {
+      logger.error("Database connection failed. Please check DATABASE_URL.");
+      process.exit(1);
+    }
+    logger.info("Database connected successfully");
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    // Register routes
+    await registerRoutes(httpServer, app);
 
-    res.status(status).json({ message });
-    throw err;
-  });
+    // Error handling (must be last)
+    app.use(errorHandler);
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
-  } else {
-    const { setupVite } = await import("./vite");
-    await setupVite(httpServer, app);
+    // Serve static files in production, Vite in development
+    if (process.env.NODE_ENV === "production") {
+      serveStatic(app);
+    } else {
+      const { setupVite } = await import("./vite");
+      await setupVite(httpServer, app);
+    }
+
+    // Start server
+    const port = parseInt(process.env.PORT || "5000", 10);
+    httpServer.listen(
+      {
+        port,
+        host: "0.0.0.0",
+        reusePort: true,
+      },
+      () => {
+        logger.info({ port, env: process.env.NODE_ENV }, "Server started");
+      },
+    );
+  } catch (error) {
+    logger.error({ error }, "Failed to start server");
+    process.exit(1);
   }
-
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || "5000", 10);
-  httpServer.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`serving on port ${port}`);
-    },
-  );
 })();

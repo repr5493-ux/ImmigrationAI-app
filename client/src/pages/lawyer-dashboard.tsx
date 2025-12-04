@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { db } from "@/lib/db";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/auth";
 import { 
   Users, DollarSign, Briefcase, Search, MoreHorizontal,
   LogOut, TrendingUp, CheckCircle, XCircle, Clock, Eye, X,
-  Filter, Calendar, FileText
+  Filter, Calendar, FileText, Download, Code
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -63,9 +64,16 @@ const StatCard = ({ title, value, icon: Icon, color, trend }: any) => (
 export default function LawyerDashboard() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
+  const { toast } = useToast();
   const [leads, setLeads] = useState<any[]>([]);
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [filterStatus, setFilterStatus] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('date_desc');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 10;
 
   // Mock Chart Data
   const revenueData = [
@@ -75,22 +83,136 @@ export default function LawyerDashboard() {
   ];
 
   useEffect(() => {
-    // Refresh data periodically to simulate live updates
-    const refresh = () => setLeads(db.getLeads());
-    refresh();
-    const interval = setInterval(refresh, 5000);
-    return () => clearInterval(interval);
-  }, []);
+    const fetchLeads = async () => {
+      try {
+        setLoading(true);
+        const data = await apiRequest<{ applications: any[]; total: number }>(
+          `/applications?page=${page}&pageSize=${pageSize}&status=${filterStatus === "All" ? "all" : filterStatus.toLowerCase()}&sortBy=${sortBy}`
+        );
+        // Map backend applications to lead-like objects for UI
+        const mapped = data.applications.map((app: any) => ({
+          id: app.id,
+          name: app.metadata?.applicantName || app.userName || "Applicant",
+          email: app.metadata?.email || app.userEmail || "",
+          country: app.country,
+          visa: app.visaType,
+          status: (app.status || "new").replace("_", " ").replace(/\b\w/g, (l: string) => l.toUpperCase()),
+          fee: app.fee ? Number(app.fee) : 0,
+          date: app.createdAt,
+          createdAt: app.createdAt,
+        }));
+        setLeads(mapped);
+      } catch (_err) {
+        setLeads([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchLeads();
+  }, [page, pageSize, filterStatus, sortBy]);
 
-  const handleStatusChange = (id: number, newStatus: string) => {
-    db.setStatus(id, newStatus);
-    setLeads(prev => prev.map(l => l.id === id ? { ...l, status: newStatus } : l));
+  const handleStatusChange = async (id: string, newStatus: string) => {
+    try {
+      await apiRequest(`/applications/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status:
+            newStatus === "Approved"
+              ? "approved"
+              : newStatus === "Rejected"
+              ? "rejected"
+              : newStatus === "Reviewing"
+              ? "under_review"
+              : "in_progress",
+        }),
+      });
+      setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status: newStatus } : l)));
+    } catch {
+      // ignore, toast is handled elsewhere if needed
+    }
+    toast({ 
+      title: "Status Updated", 
+      description: `Application status changed to ${newStatus}`,
+      className: "bg-green-50 text-green-900 border-green-200"
+    });
+    if (selectedLead && selectedLead.id === id) {
+      setSelectedLead({ ...selectedLead, status: newStatus });
+    }
   };
 
-  if (!user || user.role !== 'staff') return null;
+  const handleExportCSV = () => {
+    const headers = ['Name','Email','Country','Visa','Status','Fee','Date','CreatedAt'];
+    const rows = filteredLeads.map(l => [l.name, l.email, l.country, l.visa, l.status, l.fee, l.date, l.createdAt]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Leads_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ 
+      title: "Export Successful", 
+      description: `Exported ${filteredLeads.length} applications as CSV`,
+      className: "bg-green-50 text-green-900 border-green-200"
+    });
+  };
+
+  const handleExportJSON = () => {
+    const blob = new Blob([JSON.stringify(filteredLeads, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Leads_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ 
+      title: "Export Successful", 
+      description: `Exported ${filteredLeads.length} applications as JSON`,
+      className: "bg-green-50 text-green-900 border-green-200"
+    });
+  };
+
+  if (!user || (user.role !== "lawyer" && user.role !== "admin")) return null;
+
+  // Filter and sort leads
+  let filteredLeads = [...leads];
+  
+  if (filterStatus !== 'All') {
+    filteredLeads = filteredLeads.filter(l => l.status === filterStatus);
+  }
+  
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase();
+    filteredLeads = filteredLeads.filter(l => 
+      l.name?.toLowerCase().includes(q) ||
+      l.email?.toLowerCase().includes(q) ||
+      l.visa?.toLowerCase().includes(q) ||
+      l.country?.toLowerCase().includes(q)
+    );
+  }
+  
+  // Sort
+  if (sortBy === 'date_desc') {
+    filteredLeads.sort((a, b) => new Date(b.createdAt || b.date).getTime() - new Date(a.createdAt || a.date).getTime());
+  } else if (sortBy === 'date_asc') {
+    filteredLeads.sort((a, b) => new Date(a.createdAt || a.date).getTime() - new Date(b.createdAt || b.date).getTime());
+  } else if (sortBy === 'fee_desc') {
+    filteredLeads.sort((a, b) => (b.fee || 0) - (a.fee || 0));
+  } else if (sortBy === 'fee_asc') {
+    filteredLeads.sort((a, b) => (a.fee || 0) - (b.fee || 0));
+  }
+  
+  // Pagination
+  const totalPagesCalc = Math.max(1, Math.ceil(filteredLeads.length / pageSize));
+  const pageData = filteredLeads.slice((page - 1) * pageSize, page * pageSize);
+  
+  useEffect(() => {
+    setTotalPages(totalPagesCalc);
+    if (page > totalPagesCalc) setPage(1);
+  }, [totalPagesCalc]);
 
   const totalRevenue = leads.reduce((acc, l) => acc + (l.fee || 0), 0);
-  const filteredLeads = filterStatus === 'All' ? leads : leads.filter(l => l.status === filterStatus);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 transition-colors duration-300">
@@ -100,9 +222,11 @@ export default function LawyerDashboard() {
           <div className="w-10 h-10 bg-gradient-to-br from-brand-600 to-blue-400 rounded-xl text-white flex items-center justify-center shadow-lg shadow-brand-500/30">
              L
           </div>
-          Partner Portal
+          {t.lawyer.title}
         </div>
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
+           <ActionButton variant="ghost" icon={Download} onClick={handleExportCSV}>Export CSV</ActionButton>
+           <ActionButton variant="ghost" icon={Code} onClick={handleExportJSON}>Export JSON</ActionButton>
            <div className="hidden md:flex flex-col items-end">
              <span className="font-bold text-sm text-slate-900 dark:text-white">{user.name}</span>
              <span className="text-xs text-slate-400 uppercase font-bold tracking-wider">Senior Partner</span>
@@ -120,8 +244,8 @@ export default function LawyerDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard title={t.lawyer.active} value={leads.length} icon={Users} color="blue" trend="+12%" />
           <StatCard title={t.lawyer.rev} value={`$${totalRevenue.toLocaleString()}`} icon={DollarSign} color="green" trend="+8%" />
-          <StatCard title="Pending" value={leads.filter(l => l.status === 'New').length} icon={Clock} color="orange" />
-          <StatCard title="Approved" value={leads.filter(l => l.status === 'Approved').length} icon={CheckCircle} color="purple" trend="+5%" />
+          <StatCard title={t.lawyer.pending} value={leads.filter(l => l.status === 'New').length} icon={Clock} color="orange" />
+          <StatCard title={t.lawyer.approved} value={leads.filter(l => l.status === 'Approved').length} icon={CheckCircle} color="purple" trend="+5%" />
         </div>
 
         {/* Charts Section */}
@@ -162,40 +286,83 @@ export default function LawyerDashboard() {
 
         {/* Leads Table */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
-          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-4">
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Applications</h3>
-              <div className="flex gap-2">
-                {['All', 'New', 'Approved'].map(status => (
-                   <button 
-                     key={status} 
-                     onClick={() => setFilterStatus(status)}
-                     className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${filterStatus === status ? 'bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
-                   >
-                     {status}
-                   </button>
-                ))}
+          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col gap-4">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div className="flex items-center gap-4 flex-wrap">
+                <h3 className="font-bold text-lg text-slate-900 dark:text-white">{t.lawyer.applications}</h3>
+                <div className="flex gap-2">
+                  {['All', 'New', 'Reviewing', 'Approved', 'Rejected'].map(status => {
+                    const statusLabels: Record<string, string> = {
+                      'All': 'All',
+                      'New': t.lawyer.pending,
+                      'Reviewing': 'Reviewing',
+                      'Approved': t.lawyer.approved,
+                      'Rejected': 'Rejected'
+                    };
+                    return (
+                     <button 
+                       key={status} 
+                       onClick={() => { setFilterStatus(status); setPage(1); }}
+                       className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${filterStatus === status ? 'bg-brand-100 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                     >
+                       {statusLabels[status] || status}
+                     </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <div className="relative w-full md:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    value={searchQuery}
+                    onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+                    placeholder={t.lawyer.searchPlaceholder} 
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 transition-all text-slate-900 dark:text-white" 
+                  />
+                </div>
+                <select 
+                  value={sortBy} 
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                >
+                  <option value="date_desc">Date ↓</option>
+                  <option value="date_asc">Date ↑</option>
+                  <option value="fee_desc">Fee ↓</option>
+                  <option value="fee_asc">Fee ↑</option>
+                </select>
               </div>
             </div>
-            <div className="relative w-full md:w-auto">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input placeholder="Search applicants..." className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 transition-all text-slate-900 dark:text-white" />
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              Showing {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, filteredLeads.length)} of {filteredLeads.length} applications
             </div>
           </div>
           
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50/50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase text-xs font-bold tracking-wider">
-                <tr>
-                  <th className="px-6 py-4">Applicant</th>
-                  <th className="px-6 py-4">Visa Details</th>
-                  <th className="px-6 py-4">Fee</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredLeads.map((lead) => (
+          {loading ? (
+            <div className="p-12 text-center text-slate-400">Loading...</div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50/50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase text-xs font-bold tracking-wider">
+                    <tr>
+                      <th className="px-6 py-4">Applicant</th>
+                      <th className="px-6 py-4">Visa Details</th>
+                      <th className="px-6 py-4">Fee</th>
+                      <th className="px-6 py-4">Status</th>
+                      <th className="px-6 py-4">Date</th>
+                      <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {pageData.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
+                          {t.research.noResults.replace('resources', 'applications')}
+                        </td>
+                      </tr>
+                    ) : (
+                      pageData.map((lead) => (
                   <tr key={lead.id} className="group hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -217,39 +384,103 @@ export default function LawyerDashboard() {
                       </div>
                     </td>
                     <td className="px-6 py-4 font-bold font-mono text-slate-600 dark:text-slate-300">
-                      ${lead.fee}
+                      ${lead.fee?.toLocaleString() || 0}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
                         lead.status === 'Approved' ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-600 dark:text-green-400' : 
-                        lead.status === 'New' ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400' : 
+                        lead.status === 'New' ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400' :
+                        lead.status === 'Reviewing' ? 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-600 dark:text-yellow-400' :
+                        lead.status === 'Rejected' ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400' :
                         'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                       }`}>
                         {lead.status}
                       </span>
                     </td>
+                    <td className="px-6 py-4 text-slate-500 dark:text-slate-400 text-xs">
+                      {new Date(lead.date || lead.createdAt).toLocaleDateString()}
+                    </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <ActionButton variant="ghost" icon={Eye} onClick={() => setSelectedLead(lead)}>
-                          View
+                      <ActionButton 
+                        variant="ghost" 
+                        icon={Eye} 
+                        onClick={() => {
+                          setSelectedLead(lead);
+                          // Scroll to top to see modal
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        View
+                      </ActionButton>
+                      {lead.status !== 'Approved' && lead.status !== 'Rejected' && (
+                        <ActionButton 
+                          variant="success" 
+                          icon={CheckCircle} 
+                          onClick={() => {
+                            if (confirm(`Approve application for ${lead.name}?`)) {
+                              handleStatusChange(lead.id, 'Approved');
+                            }
+                          }}
+                        >
+                          Approve
                         </ActionButton>
-                        {lead.status !== 'Approved' && (
-                          <ActionButton variant="success" icon={CheckCircle} onClick={() => handleStatusChange(lead.id, 'Approved')}>
-                            Approve
-                          </ActionButton>
-                        )}
-                        {lead.status === 'New' && (
-                          <ActionButton variant="danger" icon={XCircle} onClick={() => handleStatusChange(lead.id, 'Rejected')}>
-                            Reject
-                          </ActionButton>
-                        )}
+                      )}
+                      {lead.status === 'New' && (
+                        <ActionButton 
+                          variant="danger" 
+                          icon={XCircle} 
+                          onClick={() => {
+                            if (confirm(`Reject application for ${lead.name}?`)) {
+                              handleStatusChange(lead.id, 'Rejected');
+                            }
+                          }}
+                        >
+                          Reject
+                        </ActionButton>
+                      )}
+                      {lead.status === 'New' && (
+                        <ActionButton 
+                          variant="ghost" 
+                          icon={Clock} 
+                          onClick={() => handleStatusChange(lead.id, 'Reviewing')}
+                        >
+                          {t.lawyer.pending}
+                        </ActionButton>
+                      )}
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {totalPages > 1 && (
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                  <div className="text-sm text-slate-500 dark:text-slate-400">
+                    Page {page} of {totalPages}
+                  </div>
+                  <div className="flex gap-2">
+                    <ActionButton 
+                      variant="ghost" 
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      disabled={page === 1}
+                    >
+                      Previous
+                    </ActionButton>
+                    <ActionButton 
+                      variant="ghost" 
+                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                      disabled={page === totalPages}
+                    >
+                      Next
+                    </ActionButton>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </main>
 
@@ -260,7 +491,7 @@ export default function LawyerDashboard() {
              <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedLead(null)} />
              <motion.div initial={{scale:0.9, opacity:0}} animate={{scale:1, opacity:1}} exit={{scale:0.9, opacity:0}} className="bg-white dark:bg-slate-900 p-8 rounded-3xl w-full max-w-lg relative z-10 shadow-2xl border border-white/10">
                 <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white">Application Details</h3>
+                  <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white">{t.lawyer.active} Details</h3>
                   <button onClick={() => setSelectedLead(null)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-500"><X size={20}/></button>
                 </div>
                 
@@ -286,11 +517,29 @@ export default function LawyerDashboard() {
                       </div>
                       <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-xl">
                         <p className="text-xs font-bold text-slate-400 uppercase">Submitted</p>
-                        <p className="font-bold text-lg text-slate-900 dark:text-white">{selectedLead.date}</p>
+                        <p className="font-bold text-lg text-slate-900 dark:text-white">
+                          {selectedLead.date || new Date(selectedLead.createdAt || Date.now()).toLocaleDateString()}
+                        </p>
                       </div>
                       <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-xl">
                         <p className="text-xs font-bold text-slate-400 uppercase">Fee Paid</p>
-                        <p className="font-bold text-lg text-green-600 dark:text-green-400">${selectedLead.fee}</p>
+                        <p className="font-bold text-lg text-green-600 dark:text-green-400">${selectedLead.fee || 0}</p>
+                      </div>
+                      <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-xl">
+                        <p className="text-xs font-bold text-slate-400 uppercase">{t.lawyer.status}</p>
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          selectedLead.status === 'Approved' ? 'bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400' : 
+                          selectedLead.status === 'New' ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' :
+                          selectedLead.status === 'Reviewing' ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-400' :
+                          selectedLead.status === 'Rejected' ? 'bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400' :
+                          'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}>
+                          {selectedLead.status}
+                        </span>
+                      </div>
+                      <div className="p-4 border border-slate-200 dark:border-slate-700 rounded-xl">
+                        <p className="text-xs font-bold text-slate-400 uppercase">Application ID</p>
+                        <p className="font-bold text-lg text-slate-900 dark:text-white font-mono text-sm">#{selectedLead.id}</p>
                       </div>
                    </div>
                    
@@ -302,10 +551,28 @@ export default function LawyerDashboard() {
                    </div>
 
                    <div className="flex gap-3 pt-4">
-                      <ActionButton className="flex-1 py-3" variant="success" icon={CheckCircle} onClick={() => { handleStatusChange(selectedLead.id, 'Approved'); setSelectedLead(null); }}>
+                      <ActionButton 
+                        className="flex-1 py-3" 
+                        variant="success" 
+                        icon={CheckCircle} 
+                        onClick={() => { 
+                          handleStatusChange(selectedLead.id, 'Approved'); 
+                          setTimeout(() => setSelectedLead(null), 500);
+                        }}
+                      >
                         Approve Application
                       </ActionButton>
-                      <ActionButton className="flex-1 py-3" variant="danger" icon={XCircle} onClick={() => { handleStatusChange(selectedLead.id, 'Rejected'); setSelectedLead(null); }}>
+                      <ActionButton 
+                        className="flex-1 py-3" 
+                        variant="danger" 
+                        icon={XCircle} 
+                        onClick={() => { 
+                          if (confirm(`Are you sure you want to reject ${selectedLead.name}'s application?`)) {
+                            handleStatusChange(selectedLead.id, 'Rejected'); 
+                            setTimeout(() => setSelectedLead(null), 500);
+                          }
+                        }}
+                      >
                         Reject
                       </ActionButton>
                    </div>

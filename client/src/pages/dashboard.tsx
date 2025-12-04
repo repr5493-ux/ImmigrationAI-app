@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 import { 
   LayoutDashboard, FileText, MessageSquare, LogOut, CheckCircle, Circle, 
   ArrowRight, Download, Send, User, X, Sparkles, Briefcase,
-  Loader2, ChevronRight, Globe, Zap, FileCheck, RefreshCw, Edit3, Check
+  Loader2, ChevronRight, Globe, Zap, FileCheck, RefreshCw, Edit3, Check,
+  Upload, Languages, FileUp, Trash2, Eye, Book
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LiveButton, AnimatedCard } from "@/components/ui/live-elements";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { db } from "@/lib/db";
+import { apiRequest } from "@/lib/auth";
 
 // --- Main Dashboard Component ---
 
@@ -21,6 +23,22 @@ export default function UserDash() {
   
   const [activeTab, setActiveTab] = useState('roadmap');
   const [requestModal, setRequestModal] = useState(false);
+  const [requestForm, setRequestForm] = useState({ visa: 'Skilled Worker (UK)', country: 'UK', fee: 150 });
+  
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        const tabs = ['roadmap', 'docs', 'upload', 'translate', 'chat', 'research'];
+        const currentIndex = tabs.indexOf(activeTab);
+        setActiveTab(tabs[(currentIndex + 1) % tabs.length]);
+        toast({ title: "Tab Switched", description: `Switched to ${tabs[(currentIndex + 1) % tabs.length]}`, className: "bg-blue-50 text-blue-900 border-blue-200" });
+      }
+    };
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [activeTab, toast]);
   
   if (!user) return null;
 
@@ -53,7 +71,10 @@ export default function UserDash() {
           {[
             { id: 'roadmap', icon: LayoutDashboard, label: t.dash.roadmap },
             { id: 'docs', icon: FileText, label: t.dash.docs },
-            { id: 'chat', icon: MessageSquare, label: t.dash.chat }
+            { id: 'upload', icon: Upload, label: t.dash.upload },
+            { id: 'translate', icon: Globe, label: t.dash.translate },
+            { id: 'chat', icon: MessageSquare, label: t.dash.chat },
+            { id: 'research', icon: Book, label: t.dash.research }
           ].map(item => (
             <motion.button
               key={item.id}
@@ -117,9 +138,27 @@ export default function UserDash() {
         </header>
 
         <AnimatePresence mode="wait">
-          {activeTab === 'roadmap' && <RoadmapView key="roadmap" />}
+          {activeTab === 'roadmap' && <RoadmapView key="roadmap" setActiveTab={setActiveTab} toast={toast} />}
           {activeTab === 'docs' && <DocsView key="docs" />}
+          {activeTab === 'upload' && <UploadView key="upload" />}
+          {activeTab === 'translate' && <TranslateView key="translate" />}
           {activeTab === 'chat' && <ChatView key="chat" />}
+          {activeTab === 'research' && (
+            <motion.div key="research" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-center py-20">
+              <AnimatedCard className="max-w-md mx-auto">
+                <Book className="w-16 h-16 mx-auto mb-4 text-brand-500" />
+                <h3 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">{t.research.title}</h3>
+                <p className="text-slate-600 dark:text-slate-400 mb-6">
+                  {t.research.subtitle}
+                </p>
+                <LiveButton onClick={() => {
+                  setLocation('/research');
+                }} icon={Book}>
+                  {t.research.title}
+                </LiveButton>
+              </AnimatedCard>
+            </motion.div>
+          )}
         </AnimatePresence>
       </main>
 
@@ -143,28 +182,107 @@ export default function UserDash() {
                 <button onClick={() => setRequestModal(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500"><X size={20}/></button>
               </div>
               <p className="text-slate-500 dark:text-slate-400 mb-6">Connect with a verified immigration lawyer. Expert review of your documents significantly increases approval chances.</p>
-              <div className="space-y-4">
+              <form onSubmit={async (e) => {
+                e.preventDefault();
+                if (!requestForm.visa || !requestForm.country) {
+                  toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
+                  return;
+                }
+                try {
+                  await apiRequest("/applications", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      visaType: requestForm.visa,
+                      country: requestForm.country.slice(0, 2).toUpperCase(),
+                      fee: String(requestForm.fee || 150),
+                      notes: "Consultation request from dashboard",
+                      metadata: {
+                        applicantName: user.name,
+                        email: user.email,
+                      },
+                    }),
+                  });
+                  setRequestModal(false);
+                  setRequestForm({ visa: 'Skilled Worker (UK)', country: 'UK', fee: 150 });
+                  toast({ title: "Request Sent", description: "A partner lawyer will contact you shortly.", className: "bg-green-50 text-green-900 border-green-200" }); 
+                } catch (error: any) {
+                  toast({ title: "Error", description: error.message || "Failed to submit request", variant: "destructive" });
+                }
+              }} className="space-y-4">
                  <div className="space-y-2">
-                   <label className="text-xs font-bold uppercase text-slate-500 tracking-wider">Target Visa</label>
+                   <label className="text-xs font-bold uppercase text-slate-500 tracking-wider">Target Country</label>
                    <div className="relative">
                      <Briefcase className="absolute left-3 top-3.5 text-slate-400" size={18} />
-                     <select className="w-full p-3 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500 appearance-none text-slate-900 dark:text-white">
-                       <option>Skilled Worker (UK)</option>
-                       <option>Opportunity Card (Germany)</option>
-                       <option>Blue Card (EU)</option>
+                     <select 
+                       value={requestForm.country}
+                       onChange={(e) => setRequestForm({...requestForm, country: e.target.value})}
+                       className="w-full p-3 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500 appearance-none text-slate-900 dark:text-white"
+                       required
+                     >
+                       <option value="UK">United Kingdom</option>
+                       <option value="Germany">Germany</option>
+                       <option value="Poland">Poland</option>
+                       <option value="Netherlands">Netherlands</option>
+                     <option value="France">France</option>
+                     <option value="Spain">Spain</option>
                      </select>
                    </div>
                  </div>
+                 <div className="space-y-2">
+                   <label className="text-xs font-bold uppercase text-slate-500 tracking-wider">Visa Type</label>
+                   <div className="relative">
+                     <Briefcase className="absolute left-3 top-3.5 text-slate-400" size={18} />
+                     <select 
+                       value={requestForm.visa}
+                       onChange={(e) => setRequestForm({...requestForm, visa: e.target.value})}
+                       className="w-full p-3 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500 appearance-none text-slate-900 dark:text-white"
+                       required
+                     >
+                       <option value="Skilled Worker (UK)">Skilled Worker (UK)</option>
+                       <option value="Opportunity Card (Germany)">Opportunity Card (Germany)</option>
+                       <option value="Blue Card (EU)">Blue Card (EU)</option>
+                       <option value="Highly Skilled Migrant">Highly Skilled Migrant</option>
+                       <option value="Startup Visa">Startup Visa</option>
+                       <option value="Family Reunion">Family Reunion</option>
+                     </select>
+                   </div>
+                 </div>
+                 <div className="space-y-2">
+                   <label className="text-xs font-bold uppercase text-slate-500 tracking-wider">Consultation Fee (USD)</label>
+                   <input
+                     type="number"
+                     min="0"
+                     step="50"
+                     value={requestForm.fee}
+                     onChange={(e) => setRequestForm({...requestForm, fee: Number(e.target.value)})}
+                     className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500 text-slate-900 dark:text-white transition-all"
+                     required
+                   />
+                   <div className="flex gap-2 mt-2 flex-wrap">
+                     {[150, 300, 500, 1000].map(amount => (
+                       <motion.button
+                         key={amount}
+                         type="button"
+                         whileHover={{ scale: 1.05 }}
+                         whileTap={{ scale: 0.95 }}
+                         onClick={() => setRequestForm({...requestForm, fee: amount})}
+                         className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                           requestForm.fee === amount
+                             ? 'bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 border border-brand-500'
+                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-brand-50 dark:hover:bg-brand-900/30 hover:text-brand-600 dark:hover:text-brand-400 border border-slate-200 dark:border-slate-700'
+                         }`}
+                       >
+                         ${amount}
+                       </motion.button>
+                     ))}
+                   </div>
+                 </div>
                  <div className="pt-4">
-                   <LiveButton className="w-full py-4" onClick={() => { 
-                      setRequestModal(false); 
-                      db.addLead({ name: user.name, email: user.email, visa: "Consultation Request", country: "UK", status: "New", fee: 150 });
-                      toast({ title: "Request Sent", description: "A partner lawyer will contact you shortly.", className: "bg-green-50 text-green-900 border-green-200" }); 
-                   }}>
-                     Send Request ($150)
+                   <LiveButton type="submit" className="w-full py-4">
+                     Send Request (${requestForm.fee || 150})
                    </LiveButton>
                  </div>
-              </div>
+              </form>
             </motion.div>
           </div>
         )}
@@ -175,7 +293,7 @@ export default function UserDash() {
 
 // --- Sub-Views ---
 
-const RoadmapView = () => (
+const RoadmapView = ({ setActiveTab, toast }: { setActiveTab: (tab: string) => void, toast: any }) => (
   <motion.div 
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
     className="space-y-8"
@@ -212,12 +330,25 @@ const RoadmapView = () => (
 
     <div className="grid gap-4">
       {[
-        { title: 'Eligibility Assessment', status: 'done', desc: 'Passed with 85 points' },
-        { title: 'Document Collection', status: 'current', desc: 'Passport, Degree, TB Test' },
-        { title: 'Official Translation', status: 'pending', desc: 'Notarized translations required' },
-        { title: 'Visa Application Submission', status: 'pending', desc: 'Home Office portal' }
+        { title: 'Eligibility Assessment', status: 'done', desc: 'Passed with 85 points', action: () => {} },
+        { title: 'Document Collection', status: 'current', desc: 'Passport, Degree, TB Test', action: () => {
+          setActiveTab('upload');
+          toast({ title: "Document Collection", description: "Upload your documents here", className: "bg-blue-50 text-blue-900 border-blue-200" });
+        }},
+        { title: 'Official Translation', status: 'pending', desc: 'Notarized translations required', action: () => {
+          setActiveTab('translate');
+          toast({ title: "Translation", description: "Translate your documents here", className: "bg-blue-50 text-blue-900 border-blue-200" });
+        }},
+        { title: 'Visa Application Submission', status: 'pending', desc: 'Home Office portal', action: () => {
+          toast({ title: "Application Submission", description: "Complete previous steps before submission", className: "bg-yellow-50 text-yellow-900 border-yellow-200" });
+        }}
       ].map((step, i) => (
-        <AnimatedCard key={i} delay={i * 0.1} className={`p-0 overflow-hidden transition-all ${step.status === 'current' ? 'ring-2 ring-brand-500 ring-offset-2 dark:ring-offset-slate-950' : 'opacity-80 hover:opacity-100'}`}>
+        <AnimatedCard 
+          key={i} 
+          delay={i * 0.1} 
+          className={`p-0 overflow-hidden transition-all cursor-pointer ${step.status === 'current' ? 'ring-2 ring-brand-500 ring-offset-2 dark:ring-offset-slate-950' : 'opacity-80 hover:opacity-100'} ${step.status !== 'pending' ? 'hover:shadow-lg' : ''}`}
+          onClick={() => step.status !== 'pending' && step.action()}
+        >
            <div className={`p-5 flex items-center gap-5 ${step.status === 'current' ? 'bg-white dark:bg-slate-800' : 'bg-slate-50/50 dark:bg-slate-900/50'}`}>
              {step.status === 'done' ? (
                <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400 flex items-center justify-center shadow-sm">
@@ -240,7 +371,13 @@ const RoadmapView = () => (
              </div>
              
              {step.status === 'current' && (
-               <LiveButton size="sm" className="h-10 px-6 text-sm">Continue <ChevronRight size={16}/></LiveButton>
+               <LiveButton size="sm" className="h-10 px-6 text-sm" onClick={() => {
+                 toast({ 
+                   title: "Next Step", 
+                   description: `Starting ${step.title}...`,
+                   className: "bg-blue-50 text-blue-900 border-blue-200"
+                 });
+               }}>Continue <ChevronRight size={16}/></LiveButton>
              )}
            </div>
         </AnimatedCard>
@@ -253,45 +390,145 @@ const DocsView = () => {
   const [docType, setDocType] = useState('Motivation Letter');
   const [generatedContent, setGeneratedContent] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [formData, setFormData] = useState({ role: '', company: '', skills: '', name: '' });
+  const [formData, setFormData] = useState({ role: '', company: '', skills: '', name: '', experience: '', education: '', achievements: '' });
   const { user } = useAuth();
+  const { toast } = useToast();
+  const { t } = useI18n();
+
+  const generateMotivationLetter = (data: any) => {
+    const skillsList = data.skills ? data.skills.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
+    const skillsText = skillsList.length > 0 ? skillsList.join(', ') : '[Your key skills]';
+    
+    return `Dear Hiring Manager,
+
+I am writing to express my strong interest in the ${data.role || '[Position Title]'} position at ${data.company || '[Company Name]'}. With ${data.experience || '[X]'} years of professional experience and a proven track record in ${skillsText}, I am confident that I would be a valuable addition to your team.
+
+PROFESSIONAL BACKGROUND
+${data.experience ? `I bring ${data.experience} years of experience in [relevant field], with expertise in ${skillsText}.` : 'I have extensive experience in [relevant field].'} My background includes working with ${data.company || 'leading organizations'} where I have consistently delivered results and exceeded expectations.
+
+KEY QUALIFICATIONS
+${skillsList.length > 0 ? skillsList.map((skill: string, i: number) => `• ${skill}`).join('\n') : '• [Skill 1]\n• [Skill 2]\n• [Skill 3]'}
+
+${data.achievements ? `RECENT ACHIEVEMENTS\n${data.achievements}` : ''}
+
+WHY I AM INTERESTED
+I am particularly drawn to ${data.company || 'your organization'} because of [specific reason]. The opportunity to contribute to [specific project/goal] aligns perfectly with my career aspirations and professional values.
+
+I am excited about the possibility of bringing my skills and experience to your team and contributing to your continued success. I would welcome the opportunity to discuss how my background, skills, and enthusiasm can benefit ${data.company || 'your organization'}.
+
+Thank you for considering my application. I look forward to hearing from you.
+
+Sincerely,
+${user?.name || '[Your Name]'}
+${user?.email ? user.email : '[Your Email]'}
+${new Date().toLocaleDateString()}`;
+  };
+
+  const generateCVEnhancement = (data: any) => {
+    const skillsList = data.skills ? data.skills.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
+    
+    return `PROFESSIONAL SUMMARY
+
+Results-driven ${data.role || 'professional'} with ${data.experience || '[X]'} years of experience in [industry/field]. Proven expertise in ${skillsList.length > 0 ? skillsList.join(', ') : '[key skills]'} with a track record of delivering exceptional results in ${data.company ? `organizations like ${data.company}` : 'diverse professional environments'}.
+
+CORE COMPETENCIES
+${skillsList.length > 0 ? skillsList.map((skill: string) => `• ${skill}`).join('\n') : '• [Competency 1]\n• [Competency 2]\n• [Competency 3]'}
+
+PROFESSIONAL EXPERIENCE
+
+${data.role || '[Job Title]'} | ${data.company || '[Company Name]'} | ${data.experience ? `[Dates] (${data.experience} years)` : '[Dates]'}
+${data.achievements ? `• ${data.achievements.split(',').map((a: string) => a.trim()).join('\n• ')}` : '• [Key Achievement 1]\n• [Key Achievement 2]\n• [Key Achievement 3]'}
+
+EDUCATION
+${data.education || '[Degree] in [Field] from [University] | [Year]'}
+
+CERTIFICATIONS & SKILLS
+${skillsList.length > 0 ? skillsList.map((skill: string) => `• ${skill}`).join('\n') : '• [Certification/Skill 1]\n• [Certification/Skill 2]'}
+
+LANGUAGES
+• English (Professional)
+• [Additional Languages]
+
+${data.achievements ? `KEY ACHIEVEMENTS\n${data.achievements}` : ''}`;
+  };
+
+  const generateReferenceLetter = (data: any) => {
+    return `To Whom It May Concern,
+
+RE: Reference Letter for ${user?.name || '[Employee Name]'}
+
+I am writing to provide a professional reference for ${user?.name || '[Employee Name]'}, who ${data.experience ? `worked with us for ${data.experience} years` : 'was employed with our organization'} in the capacity of ${data.role || '[Position]'}.
+
+EMPLOYMENT PERIOD
+${data.experience ? `During their ${data.experience} years of service` : 'During their tenure'} with ${data.company || 'our organization'}, ${user?.name || 'the employee'} demonstrated exceptional professionalism, dedication, and competence.
+
+KEY STRENGTHS
+${data.skills ? data.skills.split(',').map((s: string) => `• ${s.trim()}`).join('\n') : '• [Strength 1]\n• [Strength 2]\n• [Strength 3]'}
+
+PERFORMANCE HIGHLIGHTS
+${data.achievements || '• Consistently met and exceeded performance expectations\n• Demonstrated strong problem-solving abilities\n• Worked effectively both independently and as part of a team'}
+
+RECOMMENDATION
+I can confidently recommend ${user?.name || '[Employee Name]'} for any position that requires ${data.skills ? data.skills.split(',').slice(0, 2).join(' and ') : '[relevant skills]'}. They would be a valuable asset to any organization.
+
+If you require any additional information, please do not hesitate to contact me.
+
+Sincerely,
+
+[Manager Name]
+[Your Title]
+${data.company || '[Company Name]'}
+[Contact Information]
+${new Date().toLocaleDateString()}`;
+  };
 
   const templates: any = {
-    'Motivation Letter': (data: any) => `Dear Hiring Manager,\n\nI am writing to apply for the ${data.role || '[Role]'} position at ${data.company || '[Company]'}. With my background in ${data.skills || '[Skills]'}, I believe I am an ideal candidate.\n\nSincerely,\n${user?.name}`,
-    'CV Enhancement': (data: any) => `PROFESSIONAL SUMMARY\n\nExperienced professional targeting ${data.role || '[Role]'} roles. Core competencies include: ${data.skills || '[Skills]'}.\n\nEXPERIENCE\n- Proven track record at ${data.company || '[Previous Company]'}\n- Demonstrated leadership in project delivery`,
-    'Reference Letter': (data: any) => `To Whom It May Concern,\n\nI confirm that ${user?.name} has been employed with us. They possess strong skills in ${data.skills || '[Skills]'} and would be an asset to ${data.company || 'any organization'}.\n\nSincerely,\nManager`
+    'Motivation Letter': generateMotivationLetter,
+    'CV Enhancement': generateCVEnhancement,
+    'Reference Letter': generateReferenceLetter
   };
 
   const handleGenerate = () => {
     if (!formData.role && !formData.company && !formData.skills) {
-        // toast({ title: "Missing Information", description: "Please fill in some details first.", variant: "destructive" });
-        // return; 
-        // Let it run with placeholders for demo feel
+      toast({ 
+        title: t.tools.gen, 
+        description: "Please fill in at least role, company, or skills for better results", 
+        variant: "destructive" 
+      });
     }
 
     setIsGenerating(true);
     setGeneratedContent("");
-    const targetText = templates[docType](formData);
-    let i = 0;
     
-    const interval = setInterval(() => {
-      setGeneratedContent(prev => prev + targetText.charAt(i));
-      i++;
-      if (i >= targetText.length) {
-        clearInterval(interval);
-        setIsGenerating(false);
-      }
-    }, 20);
+    // Simulate AI processing delay
+    setTimeout(() => {
+      const targetText = templates[docType](formData);
+      let i = 0;
+      
+      const interval = setInterval(() => {
+        setGeneratedContent(prev => prev + targetText.charAt(i));
+        i++;
+        if (i >= targetText.length) {
+          clearInterval(interval);
+          setIsGenerating(false);
+          toast({ 
+            title: "Document Generated", 
+            description: `${docType} has been generated successfully`,
+            className: "bg-green-50 text-green-900 border-green-200"
+          });
+        }
+      }, 15); // Slightly faster typing
+    }, 500);
   };
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid md:grid-cols-12 gap-8 h-full">
       <div className="md:col-span-4 space-y-6">
         <AnimatedCard className="h-full flex flex-col">
-           <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-900 dark:text-white"><Sparkles className="text-brand-500" /> AI Generator</h3>
+           <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-900 dark:text-white"><Sparkles className="text-brand-500" /> {t.dash.docs}</h3>
            
            <div className="space-y-2 mb-6">
-             <label className="text-xs font-bold uppercase text-slate-500">Document Type</label>
+             <label className="text-xs font-bold uppercase text-slate-500">{t.tools.gen} Type</label>
              <div className="grid gap-2">
                {Object.keys(templates).map(t => (
                  <button 
@@ -326,6 +563,25 @@ const DocsView = () => {
                />
              </div>
              <div>
+               <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Years of Experience</label>
+               <input 
+                 type="number"
+                 className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500 text-slate-900 dark:text-white" 
+                 placeholder="e.g. 5"
+                 value={formData.experience}
+                 onChange={e => setFormData({...formData, experience: e.target.value})}
+               />
+             </div>
+             <div>
+               <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Education</label>
+               <input 
+                 className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500 text-slate-900 dark:text-white" 
+                 placeholder="e.g. Bachelor's in Computer Science"
+                 value={formData.education}
+                 onChange={e => setFormData({...formData, education: e.target.value})}
+               />
+             </div>
+             <div>
                <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">Key Skills (Comma separated)</label>
                <textarea 
                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm h-24 resize-none outline-none focus:ring-2 focus:ring-brand-500 text-slate-900 dark:text-white" 
@@ -337,7 +593,7 @@ const DocsView = () => {
            </div>
 
            <LiveButton onClick={handleGenerate} disabled={isGenerating} loading={isGenerating} icon={Sparkles} className="w-full">
-             {isGenerating ? "Writing..." : "Generate Document"}
+             {isGenerating ? t.tools.typing : `${t.tools.gen} Document`}
            </LiveButton>
         </AnimatedCard>
       </div>
@@ -371,8 +627,17 @@ const DocsView = () => {
 
            {generatedContent && !isGenerating && (
              <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute bottom-6 right-6 flex gap-2">
-               <LiveButton variant="secondary" icon={RefreshCw} onClick={() => { setGeneratedContent(""); setIsGenerating(false); }}>Clear</LiveButton>
-               <LiveButton variant="primary" icon={Download}>Download PDF</LiveButton>
+               <LiveButton variant="secondary" icon={RefreshCw} onClick={() => { setGeneratedContent(""); setIsGenerating(false); }}>{t.tools.clear}</LiveButton>
+               <LiveButton variant="primary" icon={Download} onClick={() => {
+                 const blob = new Blob([generatedContent], { type: 'text/plain;charset=utf-8' });
+                 const url = URL.createObjectURL(blob);
+                 const a = document.createElement('a');
+                 a.href = url;
+                 a.download = `${docType.replace(' ', '_')}_${new Date().toISOString().slice(0,10)}.txt`;
+                 a.click();
+                 URL.revokeObjectURL(url);
+                 toast({ title: t.tools.dl, description: "Document downloaded successfully", className: "bg-green-50 text-green-900 border-green-200" });
+               }}>{t.tools.dl}</LiveButton>
              </motion.div>
            )}
         </AnimatedCard>
@@ -383,9 +648,10 @@ const DocsView = () => {
 
 const ChatView = () => {
   const { t } = useI18n();
-  const [messages, setMessages] = useState([{ role: 'ai', text: "Hello! I'm your Immigration AI Assistant. Ask me anything about UK or German visas." }]);
+  const [messages, setMessages] = useState([{ role: 'ai', text: "Hello! I'm your Immigration AI Assistant. Ask me anything about UK or German visas.", ts: new Date().toISOString() }]);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [isTyping, setIsTyping] = useState(false);
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -396,24 +662,40 @@ const ChatView = () => {
     if (!input.trim()) return;
     
     const userMsg = input;
-    setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
+    setMessages(prev => [...prev, { role: 'user', text: userMsg, ts: new Date().toISOString() }]);
     setInput("");
+    setIsTyping(true);
 
     setTimeout(() => {
+      setIsTyping(false);
       let reply = "I'm analyzing the latest immigration rules...";
       const q = userMsg.toLowerCase();
       
-      if (q.includes('cost') || q.includes('fee')) {
-        reply = "The UK Skilled Worker visa fee ranges from £625 to £1,423 depending on the duration. The Immigration Health Surcharge (IHS) is £1,035 per year.";
-      } else if (q.includes('time') || q.includes('long')) {
-        reply = "Standard processing takes about 3 weeks for outside-UK applications. Priority services (5 days) are available for an extra £500.";
-      } else if (q.includes('job') || q.includes('offer')) {
-        reply = "Yes, for the Skilled Worker route, you absolutely need a confirmed job offer from a Home Office licensed sponsor. You cannot apply without a Certificate of Sponsorship (CoS).";
-      } else if (q.includes('family') || q.includes('dependent')) {
-        reply = "Yes, you can bring your partner and children as dependents. Each family member needs to apply separately and pay their own fees.";
+      if (q.includes('cost') || q.includes('fee') || q.includes('price')) {
+        reply = "The UK Skilled Worker visa fee ranges from £625 to £1,423 depending on the duration. The Immigration Health Surcharge (IHS) is £1,035 per year. For Germany's Opportunity Card, the fee is typically €75-€100. Our consultation services start at $150.";
+      } else if (q.includes('time') || q.includes('long') || q.includes('duration') || q.includes('process')) {
+        reply = "Standard processing takes about 3 weeks for outside-UK applications. Priority services (5 days) are available for an extra £500. Germany's Opportunity Card processing is usually 4-6 weeks. We can help expedite your application.";
+      } else if (q.includes('job') || q.includes('offer') || q.includes('sponsor') || q.includes('cos')) {
+        reply = "Yes, for the UK Skilled Worker route, you need a confirmed job offer from a Home Office licensed sponsor and a Certificate of Sponsorship (CoS). Germany's Opportunity Card allows job searching for up to 1 year without a prior job offer.";
+      } else if (q.includes('family') || q.includes('dependent') || q.includes('spouse') || q.includes('children')) {
+        reply = "Yes, you can bring your partner and children as dependents. Each family member needs to apply separately and pay their own fees. For UK, dependents need to meet financial requirements (£285 for partner, £315 for first child, £200 for each additional child).";
+      } else if (q.includes('english') || q.includes('language') || q.includes('ielts') || q.includes('test')) {
+        reply = "For UK Skilled Worker visa, you typically need B1 level English (IELTS 4.0+). Some professions require higher levels. Germany's Opportunity Card requires B2 German or English proficiency. We can help you prepare for language tests.";
+      } else if (q.includes('documents') || q.includes('required') || q.includes('need')) {
+        reply = "Required documents typically include: valid passport, job offer/CoS (UK), proof of qualifications, English/German language certificate, proof of funds, TB test certificate (UK), and translated documents. Our AI can help you prepare a complete checklist.";
+      } else if (q.includes('eligibility') || q.includes('qualify') || q.includes('score')) {
+        reply = "Eligibility depends on factors like age, qualifications, work experience, language skills, and job offer. UK Skilled Worker requires 70 points. Germany's Opportunity Card uses a points system (6+ points needed). Use our eligibility checker on the homepage!";
+      } else if (q.includes('germany') || q.includes('opportunity card') || q.includes('chancenkarte')) {
+        reply = "Germany's Opportunity Card (Chancenkarte) is perfect for skilled workers from non-EU countries. It allows you to search for jobs for up to 1 year. Requirements include: recognized qualification, B2 language, proof of funds (€1,027/month), and 6+ points. We can guide you through the application.";
+      } else if (q.includes('uk') || q.includes('britain') || q.includes('united kingdom')) {
+        reply = "The UK Skilled Worker visa is a popular route. You need: a job offer from a licensed sponsor, Certificate of Sponsorship, English at B1 level, proof of funds, and meet the 70-point requirement. Processing is typically 3 weeks. Our lawyers can help with the entire process.";
+      } else if (q.includes('help') || q.includes('assistance') || q.includes('support')) {
+        reply = "I'm here to help! I can answer questions about visa requirements, fees, processing times, documents, and eligibility. For personalized legal advice, you can request a consultation with our partner lawyers through the 'Ask Lawyer' section. They provide expert guidance and document review.";
+      } else {
+        reply = "I understand you're asking about: " + userMsg + ". For detailed information, I recommend checking our eligibility tool or scheduling a consultation with our partner lawyers. They can provide personalized guidance based on your specific situation. Would you like to know about visa fees, processing times, or required documents?";
       }
 
-      setMessages(prev => [...prev, { role: 'ai', text: reply }]);
+      setMessages(prev => [...prev, { role: 'ai', text: reply, ts: new Date().toISOString() }]);
     }, 1000);
   };
 
@@ -438,30 +720,420 @@ const ChatView = () => {
                     : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-bl-none border border-slate-100 dark:border-slate-700'
                 }`}>
                   {m.text}
+                  {m.ts && (
+                    <div className={`text-xs mt-2 opacity-70 ${m.role === 'user' ? 'text-white/70' : 'text-slate-400'}`}>
+                      {new Date(m.ts).toLocaleTimeString()}
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>
           ))}
+          {isTyping && (
+            <div className="flex justify-start">
+              <div className="flex items-end gap-2 max-w-[80%]">
+                <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                  <Sparkles size={14}/>
+                </div>
+                <div className="p-4 rounded-2xl rounded-bl-none bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                  <div className="flex gap-1">
+                    <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                    <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                    <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
           <div ref={scrollRef} />
         </div>
 
         <div className="p-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
           <div className="flex gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide">
-             {["Visa Costs", "Processing Time", "Job Offer Requirements", "Family Visa"].map(tag => (
-               <button key={tag} onClick={() => setInput(tag)} className="whitespace-nowrap px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-900/30 hover:text-brand-600 dark:hover:text-brand-400 text-xs font-bold text-slate-600 dark:text-slate-400 transition-colors border border-transparent hover:border-brand-200 dark:hover:border-brand-800">
+             {["Visa Costs", "Processing Time", "Job Offer Requirements", "Family Visa", "Required Documents", "Eligibility", "Germany Opportunity Card", "UK Skilled Worker"].map(tag => (
+               <motion.button 
+                 key={tag} 
+                 whileHover={{ scale: 1.05 }}
+                 whileTap={{ scale: 0.95 }}
+                 onClick={() => {
+                   setInput(tag);
+                   const inputEl = document.querySelector('input[placeholder*="Ask"]') as HTMLInputElement;
+                   if (inputEl) {
+                     setTimeout(() => inputEl.focus(), 100);
+                   }
+                 }} 
+                 className="whitespace-nowrap px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-900/30 hover:text-brand-600 dark:hover:text-brand-400 text-xs font-bold text-slate-600 dark:text-slate-400 transition-colors border border-transparent hover:border-brand-200 dark:hover:border-brand-800"
+               >
                  {tag}
-               </button>
+               </motion.button>
              ))}
           </div>
           <form onSubmit={handleSend} className="flex gap-2">
             <input 
               value={input}
               onChange={e => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  handleSend(e as any);
+                }
+              }}
               className="flex-1 bg-slate-50 dark:bg-slate-800 border-none rounded-xl px-5 py-3 focus:ring-2 focus:ring-brand-500 outline-none transition-all text-slate-900 dark:text-white placeholder-slate-400"
               placeholder={t.tools.chatP}
             />
             <LiveButton type="submit" size="icon" className="w-12 h-12 rounded-xl p-0" icon={Send} />
           </form>
+          <p className="text-xs text-slate-400 mt-2 text-center">Press Cmd/Ctrl + Enter to send</p>
+        </div>
+      </AnimatedCard>
+    </motion.div>
+  );
+};
+
+const UploadView = () => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const { t } = useI18n();
+  const [files, setFiles] = useState<any[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFiles(Array.from(e.dataTransfer.files));
+    }
+  };
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      handleFiles(Array.from(e.target.files));
+    }
+  };
+
+  const handleFiles = async (fileList: File[]) => {
+    setUploading(true);
+    // Simulate upload
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    const newFiles = fileList.map(file => ({
+      id: Date.now() + Math.random(),
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      uploadedAt: new Date().toISOString(),
+      status: 'analyzed'
+    }));
+    
+    setFiles(prev => [...newFiles, ...prev]);
+    setUploading(false);
+    toast({ 
+      title: t.upload.uploadedSuccess, 
+      description: `${fileList.length} ${t.upload.uploadedDesc}`,
+      className: "bg-green-50 text-green-900 border-green-200"
+    });
+  };
+
+  const deleteFile = (id: number) => {
+    setFiles(prev => prev.filter(f => f.id !== id));
+    toast({ title: t.upload.deleted, description: t.upload.deletedDesc });
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
+      <AnimatedCard>
+        <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-900 dark:text-white">
+          <FileUp className="text-brand-500" /> {t.upload.title}
+        </h3>
+        
+        <div
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all ${
+            dragActive 
+              ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/20' 
+              : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50'
+          }`}
+        >
+          <Upload className="w-16 h-16 mx-auto mb-4 text-slate-400" />
+          <h4 className="text-lg font-bold mb-2 text-slate-900 dark:text-white">{t.upload.dropFiles}</h4>
+          <p className="text-slate-500 dark:text-slate-400 mb-4">{t.upload.supports}</p>
+          <input
+            type="file"
+            multiple
+            onChange={handleFileInput}
+            className="hidden"
+            id="file-upload"
+            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+          />
+          <label htmlFor="file-upload">
+            <LiveButton variant="primary" className="cursor-pointer" disabled={uploading}>
+              {uploading ? <Loader2 className="animate-spin" /> : <Upload size={18} />}
+              {uploading ? t.upload.uploading : t.upload.chooseFiles}
+            </LiveButton>
+          </label>
+        </div>
+      </AnimatedCard>
+
+      {files.length > 0 && (
+        <AnimatedCard>
+          <h3 className="font-bold text-xl mb-4 text-slate-900 dark:text-white">{t.upload.uploaded}</h3>
+          <div className="space-y-3">
+            {files.map((file) => (
+              <div key={file.id} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center gap-4 flex-1">
+                  <div className="w-12 h-12 rounded-lg bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
+                    <FileText className="text-brand-600 dark:text-brand-400" size={20} />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-bold text-slate-900 dark:text-white">{file.name}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      {formatFileSize(file.size)} • {new Date(file.uploadedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400">
+                    {t.upload.analyzed}
+                  </span>
+                </div>
+                <div className="flex gap-2 ml-4">
+                  <LiveButton variant="ghost" size="sm" icon={Eye} onClick={() => {
+                    toast({ title: "Document Preview", description: `Previewing ${file.name}`, className: "bg-blue-50 text-blue-900 border-blue-200" });
+                  }}>{t.upload.view}</LiveButton>
+                  <LiveButton variant="ghost" size="sm" icon={Trash2} onClick={() => deleteFile(file.id)}>{t.upload.delete}</LiveButton>
+                </div>
+              </div>
+            ))}
+          </div>
+        </AnimatedCard>
+      )}
+    </motion.div>
+  );
+};
+
+const TranslateView = () => {
+  const { toast } = useToast();
+  const { t } = useI18n();
+  const [text, setText] = useState("");
+  const [translated, setTranslated] = useState("");
+  const [fromLang, setFromLang] = useState("uz");
+  const [toLang, setToLang] = useState("en");
+  const [translating, setTranslating] = useState(false);
+  const [certified, setCertified] = useState(false);
+
+  const languages = [
+    { code: 'en', name: 'English' },
+    { code: 'uz', name: 'Uzbek' },
+    { code: 'ru', name: 'Russian' },
+    { code: 'de', name: 'German' },
+    { code: 'fr', name: 'French' },
+    { code: 'es', name: 'Spanish' }
+  ];
+
+  const handleTranslate = async () => {
+    if (!text.trim()) {
+      toast({ title: t.translate.error, description: t.translate.enterTextError, variant: "destructive" });
+      return;
+    }
+
+    setTranslating(true);
+    
+    // Simulate AI translation processing
+    await new Promise(resolve => setTimeout(resolve, 1500 + Math.random() * 1000));
+    
+    // Enhanced translation logic with better mock translations
+    const translationMap: Record<string, Record<string, (text: string) => string>> = {
+      'uz': {
+        'en': (txt: string) => {
+          // Simple word mapping for demo
+          const words = txt.split(' ');
+          return words.map(w => {
+            if (w.toLowerCase().includes('salom')) return 'Hello';
+            if (w.toLowerCase().includes('yaxshi')) return 'good';
+            if (w.toLowerCase().includes('ish')) return 'work';
+            return w;
+          }).join(' ') || `[AI Translation from Uzbek to English]\n\n${txt}\n\nThis is an AI-generated translation. For certified translations, please request the certified option.`;
+        },
+        'ru': (txt: string) => `[Перевод с узбекского на русский]\n\n${txt}\n\nЭто автоматический перевод, созданный с помощью ИИ. Для сертифицированного перевода, пожалуйста, запросите сертифицированный вариант.`,
+        'de': (txt: string) => `[Übersetzung von Usbekisch ins Deutsche]\n\n${txt}\n\nDies ist eine KI-generierte Übersetzung. Für zertifizierte Übersetzungen bitte die zertifizierte Option anfordern.`
+      },
+      'en': {
+        'uz': (txt: string) => `[Ingliz tilidan o'zbek tiliga tarjima]\n\n${txt}\n\nBu sun'iy intellekt tomonidan yaratilgan tarjima. Sertifikatlangan tarjima uchun, iltimos, sertifikatlangan variantni so'rang.`,
+        'ru': (txt: string) => `[Перевод с английского на русский]\n\n${txt}\n\nЭто автоматический перевод, созданный с помощью ИИ. Для сертифицированного перевода, пожалуйста, запросите сертифицированный вариант.`,
+        'de': (txt: string) => {
+          // Better German translation simulation
+          const common = {
+            'hello': 'Hallo',
+            'thank you': 'Danke',
+            'yes': 'Ja',
+            'no': 'Nein',
+            'work': 'Arbeit',
+            'visa': 'Visum',
+            'application': 'Antrag'
+          };
+          let result = txt;
+          Object.entries(common).forEach(([en, de]) => {
+            result = result.replace(new RegExp(en, 'gi'), de);
+          });
+          return `[Übersetzung von Englisch ins Deutsche]\n\n${result}\n\nDies ist eine KI-generierte Übersetzung. Für zertifizierte Übersetzungen bitte die zertifizierte Option anfordern.`;
+        },
+        'fr': (txt: string) => `[Traduction de l'anglais vers le français]\n\n${txt}\n\nCeci est une traduction générée par IA. Pour les traductions certifiées, veuillez demander l'option certifiée.`,
+        'es': (txt: string) => `[Traducción del inglés al español]\n\n${txt}\n\nEsta es una traducción generada por IA. Para traducciones certificadas, solicite la opción certificada.`
+      },
+      'ru': {
+        'en': (txt: string) => `[Translation from Russian to English]\n\n${txt}\n\nThis is an AI-generated translation. For certified translations, please request the certified option.`,
+        'uz': (txt: string) => `[Rus tilidan o'zbek tiliga tarjima]\n\n${txt}\n\nBu sun'iy intellekt tomonidan yaratilgan tarjima.`,
+        'de': (txt: string) => `[Übersetzung von Russisch ins Deutsche]\n\n${txt}\n\nDies ist eine KI-generierte Übersetzung.`
+      }
+    };
+
+    const translator = translationMap[fromLang]?.[toLang];
+    const translation = translator 
+      ? translator(text) 
+      : `[AI Translation from ${languages.find(l => l.code === fromLang)?.name} to ${languages.find(l => l.code === toLang)?.name}]\n\n${text}\n\nThis is an AI-generated translation. For certified translations, please request the certified option.`;
+    
+    setTranslated(translation);
+    setTranslating(false);
+    toast({ 
+      title: t.translate.complete, 
+      description: certified ? t.translate.certifiedReady : t.translate.aiComplete,
+      className: "bg-green-50 text-green-900 border-green-200"
+    });
+  };
+
+  const handleDownload = () => {
+    const content = `Original (${languages.find(l => l.code === fromLang)?.name}):\n${text}\n\nTranslated (${languages.find(l => l.code === toLang)?.name}):\n${translated}${certified ? '\n\n[CERTIFIED TRANSLATION]' : ''}`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `translation_${new Date().toISOString().slice(0,10)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: t.translate.downloaded, description: t.translate.saved });
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid md:grid-cols-2 gap-6">
+      <AnimatedCard>
+        <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-900 dark:text-white">
+          <Languages className="text-brand-500" /> {t.translate.title}
+        </h3>
+        
+        <div className="space-y-4">
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="text-xs font-bold uppercase text-slate-500 mb-2 block">{t.translate.from}</label>
+              <select 
+                value={fromLang} 
+                onChange={(e) => setFromLang(e.target.value)}
+                className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+              >
+                {languages.map(lang => (
+                  <option key={lang.code} value={lang.code}>{lang.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex-1">
+              <label className="text-xs font-bold uppercase text-slate-500 mb-2 block">{t.translate.to}</label>
+              <select 
+                value={toLang} 
+                onChange={(e) => setToLang(e.target.value)}
+                className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+              >
+                {languages.map(lang => (
+                  <option key={lang.code} value={lang.code}>{lang.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold uppercase text-slate-500 mb-2 block">{t.translate.textToTranslate}</label>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.translate.enterText}
+              className="w-full p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[200px] text-slate-900 dark:text-white placeholder-slate-400"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="certified"
+              checked={certified}
+              onChange={(e) => setCertified(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            />
+            <label htmlFor="certified" className="text-sm text-slate-700 dark:text-slate-300">
+              {t.translate.certified}
+            </label>
+          </div>
+
+          <LiveButton 
+            onClick={handleTranslate} 
+            disabled={translating || !text.trim()}
+            loading={translating}
+            className="w-full"
+            icon={Languages}
+          >
+            {translating ? t.translate.translating : t.translate.translate}
+          </LiveButton>
+        </div>
+      </AnimatedCard>
+
+      <AnimatedCard>
+        <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-900 dark:text-white">
+          <FileCheck className="text-green-500" /> {t.translate.result}
+        </h3>
+        
+        <div className="space-y-4">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-h-[200px]">
+            {translated ? (
+              <p className="text-slate-900 dark:text-white whitespace-pre-wrap leading-relaxed">{translated}</p>
+            ) : (
+              <p className="text-slate-400 italic">{t.translate.willAppear}</p>
+            )}
+          </div>
+
+          {translated && (
+            <div className="flex gap-2">
+              <LiveButton variant="secondary" onClick={() => {
+                setText(translated);
+                setTranslated("");
+                const temp = fromLang;
+                setFromLang(toLang);
+                setToLang(temp);
+              }} icon={RefreshCw}>
+                {t.translate.swap}
+              </LiveButton>
+              <LiveButton variant="primary" onClick={handleDownload} icon={Download} className="flex-1">
+                {t.translate.download} {certified && '(Certified)'}
+              </LiveButton>
+            </div>
+          )}
         </div>
       </AnimatedCard>
     </motion.div>
