@@ -46,6 +46,15 @@ app.use(requestLogger);
 // Rate limiting (applied to all routes, can be overridden per route)
 app.use("/api", apiLimiter);
 
+// ------------------------------------------------------------------
+// ⭐ RAILWAY HEALTHCHECK FIX: Add /health route early
+// ------------------------------------------------------------------
+app.get("/health", (_req, res) => {
+    // Respond immediately with 200 OK. This is essential for deployment success.
+    res.status(200).send("OK");
+});
+// ------------------------------------------------------------------
+
 (async () => {
   try {
     // Test database connection

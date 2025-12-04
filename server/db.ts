@@ -43,3 +43,5 @@ export async function testConnection(): Promise<boolean> {
 
 // Optional: Immediately test on import
 testConnection();
+
+
