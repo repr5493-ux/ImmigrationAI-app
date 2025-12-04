@@ -1,3 +1,13 @@
+# Builder stage
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+COPY package*.json tsconfig.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build   # uses your updated package.json to build server + client
+
 # Production stage
 FROM node:20-alpine AS production
 WORKDIR /app
@@ -8,7 +18,7 @@ RUN npm ci --only=production
 # Copy built server
 COPY --from=builder /app/dist ./dist
 
-# Copy built frontend from client/dist, not dist/public
+# Copy built frontend
 COPY --from=builder /app/client/dist ./client/dist
 
 COPY drizzle.config.ts ./
