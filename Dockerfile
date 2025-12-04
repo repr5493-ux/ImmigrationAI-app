@@ -8,7 +8,7 @@ COPY package*.json tsconfig.json ./
 # Install dependencies
 RUN npm ci
 
-# Copy all source files
+# Copy source files
 COPY . .
 
 # Build everything (client + server)
@@ -24,9 +24,11 @@ COPY package*.json tsconfig.json ./
 # Install production dependencies only
 RUN npm ci --only=production
 
-# Copy built files
+# Copy built server
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/client/dist ./client/dist
+
+# Copy built frontend
+COPY --from=builder /app/dist/public ./client/dist
 
 # Copy config/shared
 COPY drizzle.config.ts ./
