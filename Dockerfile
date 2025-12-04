@@ -1,40 +1,35 @@
-# Stage 1: Builder
+# Builder stage
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Copy all package files
-COPY package*.json tsconfig.json ./ 
-COPY client/package*.json ./client/ 
+# Copy main package files
+COPY package*.json tsconfig.json ./
 
-# Install all dependencies
+# Install dependencies
 RUN npm ci
-RUN npm --prefix client ci
 
-# Copy source code
+# Copy all source files
 COPY . .
 
-# Build frontend
-RUN npm --prefix client run build
-
-# Build backend
+# Build everything (client + server)
 RUN npm run build
 
-# Stage 2: Production
+# Production stage
 FROM node:20-alpine AS production
 WORKDIR /app
 
-# Copy package files for production install
-COPY package*.json tsconfig.json ./ 
+# Copy main package files
+COPY package*.json tsconfig.json ./
+
+# Install production dependencies only
 RUN npm ci --only=production
 
-# Copy built backend
+# Copy built files
 COPY --from=builder /app/dist ./dist
-
-# Copy built frontend
 COPY --from=builder /app/client/dist ./client/dist
 
-# Copy config/shared files
-COPY drizzle.config.ts ./ 
+# Copy config/shared
+COPY drizzle.config.ts ./
 COPY shared ./shared
 
 # Expose port
