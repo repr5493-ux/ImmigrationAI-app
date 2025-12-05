@@ -1,9 +1,19 @@
-# Builder stage
-FROM node:20-alpine AS builder
+# Builder stage (use Debian slim to avoid Docker Hub Alpine layer transient errors)
+FROM node:20-bullseye-slim AS builder
 WORKDIR /app
 
-# Install native build dependencies required by node-gyp/argon2 on Alpine
-RUN apk add --no-cache python3 make g++ linux-headers openssl-dev zlib-dev pkgconfig build-base
+# Install native build dependencies required by node-gyp/argon2 on Debian
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    build-essential \
+    libssl-dev \
+    zlib1g-dev \
+    pkg-config \
+    ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
 # Install dependencies and build the project
 COPY package*.json tsconfig.json ./
@@ -14,7 +24,7 @@ RUN npm run build   # uses your updated package.json to build server + client
 
 # Production stage
 
-FROM node:20-alpine AS production
+FROM node:20-bullseye-slim AS production
 WORKDIR /app
 
 # Bring runtime dependencies from the builder to avoid rebuilding native modules
