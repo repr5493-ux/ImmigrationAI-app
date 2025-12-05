@@ -1,21 +1,39 @@
 import Redis from "ioredis";
 import { logger } from "./logger";
 
-const redisUrl = process.env.REDIS_URL || "redis://127.0.0.1:6379";
+// Resolve Redis URL from common env names (Railway may set REDIS_URL or REDIS_TLS_URL)
+const redisUrl = process.env.REDIS_URL || process.env.REDIS_TLS_URL || "redis://127.0.0.1:6379";
 
 let redis: Redis | null = null;
 
+// Rate-limit repetitive error logs to avoid noisy deploy logs
+let lastRedisErrorLog = 0;
+const REDIS_LOG_THROTTLE_MS = 10_000; // 10s
+
 try {
-  redis = new Redis(redisUrl, {
-    retryStrategy: (times) => {
-      const delay = Math.min(times * 50, 2000);
-      return delay;
-    },
+  const isTls = String(redisUrl).startsWith("rediss://") || process.env.REDIS_FORCE_TLS === "true";
+
+  const options: Redis.RedisOptions = {
+    retryStrategy: (times) => Math.min(times * 100, 2000),
     maxRetriesPerRequest: null,
-  });
+  };
+
+  if (isTls) {
+    options.tls = {
+      rejectUnauthorized: process.env.REDIS_TLS_REJECT_UNAUTHORIZED !== "false",
+    } as any;
+  }
+
+  redis = new Redis(redisUrl, options);
 
   redis.on("error", (err) => {
-    logger.error({ error: err }, "Redis connection error");
+    const now = Date.now();
+    if (now - lastRedisErrorLog > REDIS_LOG_THROTTLE_MS) {
+      lastRedisErrorLog = now;
+      logger.warn({ error: err }, "Redis connection error (throttled)");
+    } else {
+      logger.debug({ error: err }, "Redis connection error (suppressed)");
+    }
   });
 
   redis.on("connect", () => {
