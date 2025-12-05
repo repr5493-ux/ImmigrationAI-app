@@ -14,6 +14,7 @@ import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import LawyerDashboard from "@/pages/lawyer-dashboard";
 import Pricing from "@/pages/pricing";
+import Checkout from "@/pages/checkout";
 import Features from "@/pages/features";
 import Research from "@/pages/research";
 import Help from "@/pages/help";
@@ -42,6 +43,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/auth" component={AuthPage} />
         <Route path="/pricing" component={Pricing} />
+        <Route path="/checkout" component={Checkout} />
         <Route path="/features" component={Features} />
         
         <Route path="/research">

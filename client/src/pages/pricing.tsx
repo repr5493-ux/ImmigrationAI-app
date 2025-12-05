@@ -1,20 +1,26 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLocation } from "wouter";
-import { Check, Zap, Crown, Building2, ArrowRight, Sparkles, FileText, Globe, Shield, Users, MessageSquare, Download } from "lucide-react";
+import { Check, Zap, Crown, Building2, ArrowRight, Sparkles, FileText, Globe, Shield, Users, MessageSquare, Download, Loader } from "lucide-react";
 import { motion } from "framer-motion";
 import { LiveButton } from "@/components/ui/live-elements";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
 import { Plane } from "lucide-react";
+import { apiRequest } from "@/lib/api";
 
 export default function Pricing() {
   const [_, setLocation] = useLocation();
   const { t, lang, setLang } = useI18n();
+  const { user } = useAuth();
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
   const plans = [
     {
+      id: "starter",
       name: t.pricing.starter,
       price: t.pricing.free,
+      priceValue: 0,
       period: t.pricing.forever,
       description: "Perfect for individuals exploring immigration options",
       icon: Zap,
@@ -31,8 +37,10 @@ export default function Pricing() {
       popular: false
     },
     {
+      id: "professional",
       name: t.pricing.professional,
       price: "$99",
+      priceValue: 9900,
       period: t.pricing.perMonth,
       description: "For serious applicants and small teams",
       icon: Crown,
@@ -52,8 +60,10 @@ export default function Pricing() {
       popular: true
     },
     {
+      id: "enterprise",
       name: t.pricing.enterprise,
       price: "Custom",
+      priceValue: 0,
       period: t.pricing.contactUs,
       description: "For law firms and large organizations",
       icon: Building2,
@@ -73,6 +83,49 @@ export default function Pricing() {
       popular: false
     }
   ];
+
+  const handleCheckout = async (plan: typeof plans[0]) => {
+    try {
+      // If user not logged in, redirect to auth first
+      if (!user) {
+        setLocation('/auth');
+        return;
+      }
+
+      setLoadingPlan(plan.id);
+
+      // If free plan, just redirect to dashboard
+      if (plan.priceValue === 0) {
+        setLocation('/dashboard');
+        return;
+      }
+
+      // If enterprise, send email
+      if (plan.id === 'enterprise') {
+        window.location.href = 'mailto:sales@immigrationai.com?subject=Enterprise Pricing Inquiry';
+        setLoadingPlan(null);
+        return;
+      }
+
+      // Create payment intent
+      const response = await apiRequest<any>('/stripe/create-intent', {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: plan.priceValue / 100,
+          description: `${plan.name} Subscription`
+        })
+      });
+
+      if (response.clientSecret) {
+        // Redirect to checkout page with payment intent
+        setLocation(`/checkout?clientSecret=${response.clientSecret}&planId=${plan.id}`);
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -173,15 +226,19 @@ export default function Pricing() {
               <LiveButton
                 variant={plan.popular ? "primary" : "secondary"}
                 className="w-full"
-                onClick={() => {
-                  if (plan.name === t.pricing.enterprise) {
-                    window.location.href = 'mailto:sales@immigrationai.com?subject=Enterprise Pricing Inquiry';
-                  } else {
-                    setLocation('/auth');
-                  }
-                }}
+                disabled={loadingPlan === plan.id}
+                onClick={() => handleCheckout(plan)}
               >
-                {plan.cta} <ArrowRight size={16} />
+                {loadingPlan === plan.id ? (
+                  <>
+                    <Loader size={16} className="animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    {plan.cta} <ArrowRight size={16} />
+                  </>
+                )}
               </LiveButton>
             </motion.div>
           ))}

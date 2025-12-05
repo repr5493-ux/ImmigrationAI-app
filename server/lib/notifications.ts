@@ -3,7 +3,12 @@ import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 import { emailQueue, notificationQueue } from "./queue";
-import { generateApplicationStatusEmail, generateConsultationEmail } from "./email";
+import { 
+  generateApplicationStatusEmail, 
+  generateConsultationEmail,
+  generatePaymentConfirmationEmail,
+  generateDocumentUploadConfirmationEmail 
+} from "./email";
 
 export interface NotificationPayload {
   userId: string;

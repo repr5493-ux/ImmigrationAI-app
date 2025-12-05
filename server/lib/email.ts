@@ -127,3 +127,60 @@ export function generateConsultationEmail(
     </html>
   `;
 }
+
+export function generatePaymentConfirmationEmail(
+  planName: string,
+  amount: string,
+  nextBillingDate: Date
+): string {
+  return `
+    <html>
+      <body style="font-family: Arial, sans-serif; background-color: #f5f5f5; padding: 20px;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h2 style="color: #28a745; margin-bottom: 20px;">✓ Payment Confirmed</h2>
+          <p style="color: #666; line-height: 1.6;">Thank you for your payment!</p>
+          
+          <div style="margin: 30px 0; padding: 20px; background-color: #f8f9fa; border-left: 4px solid #28a745; border-radius: 4px;">
+            <p style="color: #333; margin: 5px 0;"><strong>Plan:</strong> ${planName}</p>
+            <p style="color: #333; margin: 5px 0;"><strong>Amount:</strong> ${amount}</p>
+            <p style="color: #333; margin: 5px 0;"><strong>Next Billing:</strong> ${nextBillingDate.toLocaleDateString()}</p>
+          </div>
+          
+          <p style="color: #666; line-height: 1.6;">Your subscription is now active and you can access all premium features.</p>
+          <p style="color: #666; line-height: 1.6;">
+            <a href="https://immigrationai.com/dashboard" style="display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 15px;">
+              Go to Dashboard
+            </a>
+          </p>
+          
+          <p style="color: #999; font-size: 12px; margin-top: 30px;">If you have any questions, contact our support team.</p>
+          <p style="color: #999; font-size: 12px;">Best regards,<br/>ImmigrationAI Team</p>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export function generateDocumentUploadConfirmationEmail(
+  documentCount: number,
+  applicationId: string
+): string {
+  return `
+    <html>
+      <body style="font-family: Arial, sans-serif; background-color: #f5f5f5; padding: 20px;">
+        <div style="max-width: 600px; margin: 0 auto; background-color: white; padding: 40px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h2 style="color: #333; margin-bottom: 20px;">Documents Received</h2>
+          <p style="color: #666; line-height: 1.6;">We've received <strong>${documentCount}</strong> document(s) for your application.</p>
+          <p style="color: #666; line-height: 1.6;"><strong>Application ID:</strong> ${applicationId}</p>
+          <p style="color: #666; line-height: 1.6;">Our team is reviewing your documents. You'll receive an update within 24-48 hours.</p>
+          <p style="color: #666; line-height: 1.6;">
+            <a href="https://immigrationai.com/dashboard" style="display: inline-block; padding: 10px 20px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 15px;">
+              Check Application Status
+            </a>
+          </p>
+          <p style="color: #999; font-size: 12px; margin-top: 30px;">Best regards,<br/>ImmigrationAI Team</p>
+        </div>
+      </body>
+    </html>
+  `;
+}
