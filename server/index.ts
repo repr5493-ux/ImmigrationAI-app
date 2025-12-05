@@ -132,7 +132,8 @@ app.get("/health", async (_req, res) => {
 
     // Register API routes after static so static asset requests aren't affected by
     // database/auth middleware that may fail during degraded startup.
-    await registerRoutes(httpServer, app);
+    // registerRoutes expects the Express `app` instance (not the HTTP server)
+    await registerRoutes(app);
 
     // ============================================
     // FIX #6: Error handling middleware (LAST)
