@@ -32,8 +32,9 @@ COPY package*.json tsconfig.json ./
 COPY --from=builder /app/node_modules ./node_modules
 
 # Copy built server and frontend
+# Vite outputs client build into /app/dist/public; copy that to /app/client/dist
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/client/dist ./client/dist
+COPY --from=builder /app/dist/public ./client/dist
 
 COPY drizzle.config.ts ./
 COPY shared ./shared
