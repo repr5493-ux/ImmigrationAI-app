@@ -34,10 +34,16 @@ logger.info({ allowedOrigins }, "CORS configured");
 
 export const corsMiddleware = cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin
-    if (!origin || origin === "undefined") {
+    // Allow requests with no origin (mobile apps, curl, static assets, etc.)
+    if (!origin) return callback(null, true);
+    //Allow same-origin requests
+    if (origin === "null") {
       return callback(null, true);
     }
+     credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+});
 
     // Normalize the origin
     const normalizedOrigin = origin.toLowerCase();
