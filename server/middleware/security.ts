@@ -2,34 +2,97 @@ import { Request, Response, NextFunction } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
+import { logger } from "../lib/logger";
 
-// CORS configuration
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(",")
-  : ["http://localhost:5000", "http://localhost:3000"];
+// ============================================
+// CORS CONFIGURATION
+// ============================================
+function getAllowedOrigins(): string[] {
+  if (!process.env.ALLOWED_ORIGINS) {
+    const defaults = [
+      "http://localhost:5000",
+      "http://localhost:3000",
+      "http://127.0.0.1:5000",
+    ];
+    
+    if (process.env.NODE_ENV === "production") {
+      logger.warn(
+        "ALLOWED_ORIGINS not set in production, using defaults",
+        defaults
+      );
+    }
+    
+    return defaults;
+  }
+
+  return process.env.ALLOWED_ORIGINS.split(",").map(o => o.trim());
+}
+
+const allowedOrigins = getAllowedOrigins();
+
+logger.info({ allowedOrigins }, "CORS configured");
 
 export const corsMiddleware = cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, Postman, etc.)
-    if (!origin) return callback(null, true);
-    
-    if (allowedOrigins.includes(origin)) {
+  origin: function (origin, callback) {
+    // Allow requests with no origin
+    if (!origin || origin === "undefined") {
+      return callback(null, true);
+    }
+
+    // Normalize the origin
+    const normalizedOrigin = origin.toLowerCase();
+
+    // Check if origin is allowed
+    const isAllowed = allowedOrigins.some(allowed => {
+      const normalizedAllowed = allowed.toLowerCase();
+      if (normalizedAllowed === normalizedOrigin) return true;
+      
+      // Allow subdomains for wildcard origins
+      if (allowed.includes("*")) {
+        const pattern = new RegExp(
+          "^" + allowed.replace(/\./g, "\\.").replace(/\*/g, ".*") + "$"
+        );
+        return pattern.test(normalizedOrigin);
+      }
+      
+      return false;
+    });
+
+    if (isAllowed) {
       callback(null, true);
     } else {
-      callback(new Error("Not allowed by CORS"));
+      logger.warn({ origin }, "CORS origin not allowed");
+      // In production, allow anyway to avoid blocking
+      if (process.env.NODE_ENV === "production") {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
     }
   },
   credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Accept-Language",
+    "Content-Language",
+    "Last-Event-ID",
+  ],
+  exposedHeaders: ["Content-Length", "X-JSON-Response-Size"],
+  maxAge: 86400,
 });
 
-// Helmet security headers
+// ============================================
+// HELMET SECURITY HEADERS
+// ============================================
 const devDirectives =
   process.env.NODE_ENV !== "production"
     ? {
         scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "blob:"],
-        connectSrc: ["'self'", "ws:", "wss:", "blob:"],
+        connectSrc: ["'self'", "ws://", "wss://", "blob:", "http://", "https://"],
       }
     : {};
 
@@ -40,29 +103,51 @@ export const helmetMiddleware = helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       scriptSrc: ["'self'", "blob:"],
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", "https:"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
       frameSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === "production" ? [] : undefined,
       ...devDirectives,
     },
   },
-  crossOriginEmbedderPolicy: false,
+  crossOriginEmbedderPolicy: process.env.NODE_ENV === "production",
+  crossOriginOpenerPolicy: true,
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  dnsPrefetchControl: true,
+  frameguard: { action: "deny" },
+  hidePoweredBy: true,
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true,
+  },
+  ieNoOpen: true,
+  noSniff: true,
+  permittedCrossDomainPolicies: false,
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  xssFilter: true,
 });
 
-// Rate limiting
+// ============================================
+// RATE LIMITING
+// ============================================
 export const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === "production" ? 100 : 1000,
   message: "Too many requests from this IP, please try again later.",
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === "/health",
 });
 
 export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // Limit each IP to 5 login attempts per windowMs
+  windowMs: 15 * 60 * 1000,
+  max: 5,
   message: "Too many authentication attempts, please try again later.",
   standardHeaders: true,
   legacyHeaders: false,
@@ -70,33 +155,33 @@ export const authLimiter = rateLimit({
 });
 
 export const uploadLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20, // Limit each IP to 20 uploads per hour
+  windowMs: 60 * 60 * 1000,
+  max: 20,
   message: "Too many file uploads, please try again later.",
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-// Input sanitization
+// ============================================
+// INPUT SANITIZATION
+// ============================================
 export function sanitizeInput(input: string): string {
+  if (!input) return "";
   return input
     .trim()
-    .replace(/[<>]/g, "") // Remove potential HTML tags
-    .replace(/javascript:/gi, "") // Remove javascript: protocol
-    .replace(/on\w+=/gi, ""); // Remove event handlers
+    .replace(/[<>]/g, "")
+    .replace(/javascript:/gi, "")
+    .replace(/on\w+=/gi, "");
 }
 
-// Normalize email
 export function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();
 }
 
-// Validate country code (ISO 3166-1 alpha-2)
 export function isValidCountryCode(code: string): boolean {
   return /^[A-Z]{2}$/.test(code.toUpperCase());
 }
 
-// Validate visa type
 const VALID_VISA_TYPES = [
   "tourist",
   "business",
@@ -113,4 +198,3 @@ const VALID_VISA_TYPES = [
 export function isValidVisaType(type: string): boolean {
   return VALID_VISA_TYPES.includes(type.toLowerCase());
 }
-

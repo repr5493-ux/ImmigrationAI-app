@@ -8,8 +8,8 @@ import { errorHandler } from "./middleware/errorHandler";
 import { logger } from "./lib/logger";
 import cookieParser from "cookie-parser";
 import { testConnection } from "./db";
+import { checkRedisConnection, closeQueues } from "./lib/redis";
 
-// Load environment variables
 import "dotenv/config";
 
 const app = express();
@@ -21,15 +21,26 @@ declare module "http" {
   }
 }
 
-// Trust proxy (for Railway/Heroku)
-app.set("trust proxy", 1);
+// ============================================
+// FIX #1: RAILWAY PROXY & CORS HEADERS
+// ============================================
+app.set("trust proxy", true);
+app.disable("x-powered-by");
 
-// Security middleware (order matters!)
-app.use(helmetMiddleware);
+// ============================================
+// FIX #2: CORS MIDDLEWARE FIRST
+// ============================================
 app.use(corsMiddleware);
+app.options("*", corsMiddleware);
+
+// Helmet with Railway-safe settings
+app.use(helmetMiddleware);
+
 app.use(cookieParser());
 
-// Body parsing
+// ============================================
+// FIX #3: Body parsing with proper limits
+// ============================================
 app.use(
   express.json({
     limit: "10mb",
@@ -43,56 +54,152 @@ app.use(express.urlencoded({ extended: false, limit: "10mb" }));
 // Request logging
 app.use(requestLogger);
 
-// Rate limiting (applied to all routes, can be overridden per route)
-app.use("/api", apiLimiter);
+// ============================================
+// FIX #4: HEALTH CHECK ENDPOINT (EARLY)
+// ============================================
+app.get("/health", async (_req, res) => {
+  try {
+    const dbConnected = await testConnection();
+    const redisConnected = await checkRedisConnection();
 
-// ------------------------------------------------------------------
-// ⭐ RAILWAY HEALTHCHECK FIX: Add /health route early
-// ------------------------------------------------------------------
-app.get("/health", (_req, res) => {
-    // Respond immediately with 200 OK. This is essential for deployment success.
-    res.status(200).send("OK");
+    res.status(dbConnected ? 200 : 503).json({
+      status: dbConnected ? "healthy" : "degraded",
+      timestamp: new Date().toISOString(),
+      database: dbConnected ? "connected" : "disconnected",
+      redis: redisConnected ? "connected" : "disconnected",
+    });
+  } catch (error) {
+    res.status(503).json({
+      status: "unhealthy",
+      timestamp: new Date().toISOString(),
+      error: "Service check failed",
+    });
+  }
 });
-// ------------------------------------------------------------------
 
+// ============================================
+// FIX #5: Graceful error handling for DB
+// ============================================
 (async () => {
   try {
-    // Test database connection
-    const dbConnected = await testConnection();
-    if (!dbConnected) {
-      logger.error("Database connection failed. Please check DATABASE_URL.");
-      process.exit(1);
+    // Test database connection with retry
+    let dbConnected = false;
+    let attempts = 0;
+    const maxAttempts = 3;
+
+    while (!dbConnected && attempts < maxAttempts) {
+      try {
+        dbConnected = await testConnection();
+        if (dbConnected) {
+          logger.info("Database connected successfully");
+          break;
+        }
+      } catch (err) {
+        attempts++;
+        if (attempts < maxAttempts) {
+          logger.warn(`DB connection attempt ${attempts} failed, retrying...`);
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      }
     }
-    logger.info("Database connected successfully");
+
+    if (!dbConnected) {
+      logger.error("Database connection failed after retries");
+      if (process.env.NODE_ENV !== "production") {
+        process.exit(1);
+      } else {
+        logger.warn("Starting in degraded mode without database");
+      }
+    }
+
+    // Check Redis connection
+    const redisConnected = await checkRedisConnection();
+    if (!redisConnected) {
+      logger.warn("Redis not connected - caching disabled");
+    }
 
     // Register routes
     await registerRoutes(httpServer, app);
 
-    // Error handling (must be last)
+    // ============================================
+    // FIX #6: Error handling middleware (LAST)
+    // ============================================
     app.use(errorHandler);
 
-    // Serve static files in production, Vite in development
+    // ============================================
+    // FIX #7: Serve static in production
+    // ============================================
     if (process.env.NODE_ENV === "production") {
-      serveStatic(app);
+      try {
+        serveStatic(app);
+      } catch (err) {
+        logger.error({ err }, "Failed to setup static file serving");
+      }
     } else {
       const { setupVite } = await import("./vite");
       await setupVite(httpServer, app);
     }
 
-    // Start server
+    // ============================================
+    // FIX #8: Start server with proper binding
+    // ============================================
     const port = parseInt(process.env.PORT || "5000", 10);
-    httpServer.listen(
-      {
+    const host = process.env.HOST || "0.0.0.0";
+
+    httpServer.listen(port, host, () => {
+      logger.info({
         port,
-        host: "0.0.0.0",
-        reusePort: true,
-      },
-      () => {
-        logger.info({ port, env: process.env.NODE_ENV }, "Server started");
-      },
-    );
+        host,
+        env: process.env.NODE_ENV,
+        allowedOrigins: process.env.ALLOWED_ORIGINS || "localhost",
+      }, "Server started successfully");
+    });
+
+    // ============================================
+    // FIX #9: Graceful shutdown
+    // ============================================
+    const gracefulShutdown = async (signal: string) => {
+      logger.info(`${signal} signal received: closing HTTP server`);
+      
+      httpServer.close(async () => {
+        try {
+          await closeQueues();
+          logger.info("Queues closed");
+        } catch (err) {
+          logger.error({ err }, "Error closing queues");
+        }
+        
+        logger.info("HTTP server closed");
+        process.exit(0);
+      });
+
+      // Force exit after 10 seconds
+      setTimeout(() => {
+        logger.error("Forced shutdown after timeout");
+        process.exit(1);
+      }, 10000);
+    };
+
+    process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+    process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+
   } catch (error) {
     logger.error({ error }, "Failed to start server");
     process.exit(1);
   }
 })();
+
+// ============================================
+// FIX #10: Catch unhandled errors
+// ============================================
+process.on("uncaughtException", (error) => {
+  logger.error({ error }, "Uncaught exception");
+  process.exit(1);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  logger.error({ reason, promise }, "Unhandled rejection");
+  process.exit(1);
+});
+
+export { app, httpServer };

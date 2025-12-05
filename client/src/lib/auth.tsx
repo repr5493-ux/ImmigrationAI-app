@@ -208,23 +208,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = async () => {
-    try {
-      const refreshToken = getRefreshToken();
-      if (refreshToken) {
-        await apiRequest("/auth/logout", {
-          method: "POST",
-          body: JSON.stringify({ refreshToken }),
-        });
-      }
-    } catch {
-      // Ignore errors on logout
-    } finally {
-      clearTokens();
-      setUser(null);
-      setLocation("/");
+// Update the logout function in AuthProvider
+const logout = async () => {
+  try {
+    const refreshToken = localStorage.getItem("refreshToken");
+    if (refreshToken) {
+      await apiRequest("/auth/logout", {
+        method: "POST",
+        body: JSON.stringify({ refreshToken }),
+        skipErrorToast: true,
+      });
     }
-  };
+  } catch (err) {
+    // Ignore errors on logout
+  } finally {
+    clearTokens();
+    setUser(null);
+    setLocation("/");
+  }
+};
 
   return (
     <AuthContext.Provider value={{ user, login, register, logout, isLoading, refreshUser }}>
