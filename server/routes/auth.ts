@@ -3,7 +3,6 @@ import { z } from "zod";
 import { db } from "../db";
 import { users } from "@shared/schema";
 import { eq } from "drizzle-orm";
-// ADD THESE IMPORTS AT THE TOP
 import { sendEmail, generatePasswordResetEmail } from "../lib/email";
 import {
   hashPassword,
@@ -15,12 +14,11 @@ import {
   generateEmailVerificationToken,
   generatePasswordResetToken,
 } from "../lib/auth";
-import { authenticate, requireRole } from "../middleware/auth";
-import { authLimiter } from "../middleware/security";
-import { normalizeEmail, sanitizeInput } from "../middleware/security";
+import { authenticate } from "../middleware/auth";
+import { authLimiter, normalizeEmail, sanitizeInput } from "../middleware/security";
 import { asyncHandler } from "../middleware/errorHandler";
-import { auditLog } from "../lib/logger";
-import { logger } from "../lib/logger";
+import { auditLog, logger } from "../lib/logger";
+import { emailQueue } from "../lib/queue";
 
 const router = Router();
 
@@ -91,28 +89,6 @@ router.post(
         emailVerificationExpires: verificationExpires,
       })
       .returning();
-const resetPasswordSchema = z.object({
-  token: z.string().min(1),
-  newPassword: z.string().min(8).max(100),
-});
-
-// Reset password
-router.post(
-  "/reset-password",
-  asyncHandler(async (req, res) => {
-    const body = resetPasswordSchema.parse(req.body);
-
-    const user = await db.query.users.findFirst({
-      where: eq(users.passwordResetToken, body.token),
-    });
-
-    if (!user || !user.passwordResetExpires) {
-      return res.status(400).json({ message: "Invalid or expired reset token" });
-    }
-
-    if (new Date() > user.passwordResetExpires) {
-      return res.status(400).json({ message: "Reset token expired" });
-    }
 
     // Generate tokens
     const tokens = await generateTokens(newUser.id);
@@ -120,6 +96,16 @@ router.post(
     await auditLog(newUser.id, "user.register", "user", newUser.id, {}, req);
 
     logger.info({ userId: newUser.id, email }, "User registered");
+
+    // Optionally queue verification email (best-effort)
+    try {
+      const appUrl = process.env.APP_URL || "http://localhost:5000";
+      const verificationUrl = `${appUrl}/verify-email?token=${verificationToken}`;
+      const html = `Please verify your email by visiting: <a href="${verificationUrl}">${verificationUrl}</a>`;
+      await emailQueue.add({ to: newUser.email, subject: "Verify your ImmigrationAI account", html });
+    } catch (err) {
+      logger.error({ error: err }, "Failed to queue verification email");
+    }
 
     res.status(201).json({
       message: "Registration successful. Please verify your email.",
@@ -203,7 +189,7 @@ router.post(
     await revokeRefreshToken(body.refreshToken);
 
     // Generate new tokens
-    const tokens = await generateTokens(payload.userId);
+    const tokens = await generateTokens((payload as any).userId);
 
     res.json(tokens);
   })
@@ -284,8 +270,7 @@ router.post(
   })
 );
 
-// UPDATE FORGOT PASSWORD ROUTE TO USE EMAIL QUEUE
-// Replace the forgot-password route with:
+// Forgot password
 router.post(
   "/forgot-password",
   authLimiter,
@@ -316,7 +301,7 @@ router.post(
     // Queue email send
     const appUrl = process.env.APP_URL || "http://localhost:5000";
     const html = generatePasswordResetEmail(resetToken, appUrl);
-    
+
     try {
       await emailQueue.add({
         to: user.email,
@@ -329,32 +314,6 @@ router.post(
 
     await auditLog(user.id, "user.password_reset_requested", "user", user.id, {}, req);
     logger.info({ userId: user.id, email }, "Password reset requested");
-
-    res.json({ message: "If the email exists, a reset link has been sent" });
-  })
-);
-
-    // Don't reveal if user exists
-    if (!user) {
-      return res.json({ message: "If the email exists, a reset link has been sent" });
-    }
-
-    const resetToken = generatePasswordResetToken();
-    const resetExpires = new Date();
-    resetExpires.setHours(resetExpires.getHours() + 1); // 1 hour
-
-    await db
-      .update(users)
-      .set({
-        passwordResetToken: resetToken,
-        passwordResetExpires: resetExpires,
-      })
-      .where(eq(users.id, user.id));
-
-    // TODO: Send email with reset link
-    logger.info({ userId: user.id, email }, "Password reset token generated");
-
-    await auditLog(user.id, "user.password_reset_requested", "user", user.id, {}, req);
 
     res.json({ message: "If the email exists, a reset link has been sent" });
   })
