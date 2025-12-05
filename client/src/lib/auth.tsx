@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { apiRequest } from "@/lib/api";
 
 export interface User {
   id: string;
@@ -45,65 +46,7 @@ function clearTokens() {
   localStorage.removeItem("refreshToken");
 }
 
-// API request helper with auth
-async function apiRequest<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const token = getAccessToken();
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    ...options.headers,
-  };
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
-
-  // Handle token refresh on 401
-  if (response.status === 401 && getRefreshToken()) {
-    try {
-      const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken: getRefreshToken() }),
-      });
-
-      if (refreshResponse.ok) {
-        const { accessToken, refreshToken: newRefreshToken } = await refreshResponse.json();
-        setTokens(accessToken, newRefreshToken);
-        // Retry original request
-        headers.Authorization = `Bearer ${accessToken}`;
-        const retryResponse = await fetch(`${API_URL}${endpoint}`, {
-          ...options,
-          headers,
-          credentials: "include",
-        });
-        if (!retryResponse.ok) throw new Error("Request failed after token refresh");
-        return retryResponse.json();
-      } else {
-        clearTokens();
-        throw new Error("Session expired");
-      }
-    } catch {
-      clearTokens();
-      throw new Error("Session expired");
-    }
-  }
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: "Request failed" }));
-    throw new Error(error.message || "Request failed");
-  }
-
-  return response.json();
-}
+// Use shared API helper from `client/src/lib/api.ts`
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);

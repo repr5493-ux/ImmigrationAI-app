@@ -112,7 +112,6 @@ router.get(
 
     const userPayments = await db.query.payments.findMany({
       where: eq(payments.userId, userId),
-      orderBy: [eq(payments.createdAt, "desc")],
     });
 
     res.json({ payments: userPayments });

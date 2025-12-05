@@ -45,14 +45,25 @@ export async function apiRequest<T>(
     ...fetchOptions
   } = options;
 
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    ...fetchOptions.headers,
+  // Normalize headers to a plain object so we can safely assign properties
+  const normalizeHeaders = (h?: HeadersInit): Record<string, string> => {
+    const out: Record<string, string> = { "Content-Type": "application/json" };
+    if (!h) return out;
+    if (h instanceof Headers) {
+      h.forEach((v, k) => (out[k] = v));
+    } else if (Array.isArray(h)) {
+      h.forEach(([k, v]) => (out[k] = v));
+    } else {
+      Object.assign(out, h);
+    }
+    return out;
   };
+
+  const headers = normalizeHeaders(fetchOptions.headers);
 
   const token = await getAuthToken();
   if (token) {
-    headers.Authorization = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   const controller = new AbortController();

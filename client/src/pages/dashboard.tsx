@@ -12,7 +12,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { LiveButton, AnimatedCard } from "@/components/ui/live-elements";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { apiRequest } from "@/lib/auth";
+import { apiRequest } from "@/lib/api";
 
 // --- Main Dashboard Component ---
 
@@ -20,6 +20,7 @@ export default function UserDash() {
   const { user, logout } = useAuth();
   const { t } = useI18n();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   
   const [activeTab, setActiveTab] = useState('roadmap');
   const [requestModal, setRequestModal] = useState(false);

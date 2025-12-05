@@ -4,7 +4,7 @@ import { logger } from "./logger";
 // Resolve Redis URL from common env names (Railway may set REDIS_URL or REDIS_TLS_URL)
 const redisUrl = process.env.REDIS_URL || process.env.REDIS_TLS_URL;
 
-let redis: Redis | null = null;
+let redis: any = null;
 
 // In-memory fallback store with expiry support for short outages
 type MemEntry = { value: string; expiresAt: number | null };
@@ -39,16 +39,16 @@ if (!redisUrl) {
   try {
     const isTls = String(redisUrl).startsWith("rediss://") || process.env.REDIS_FORCE_TLS === "true";
 
-    const options: Redis.RedisOptions = {
+    const options: any = {
       // Back off more aggressively to avoid frequent reconnect churn in logs
-      retryStrategy: (times) => Math.min(times * 1000, 30_000),
+      retryStrategy: (times: number) => Math.min(times * 1000, 30_000),
       // Avoid queuing commands while disconnected; fail fast
       enableOfflineQueue: false,
       // Limit per-request retries so errors surface
       maxRetriesPerRequest: 5,
       // Be explicit about connect timeout
       connectTimeout: 10_000,
-    } as Redis.RedisOptions;
+    };
 
     if (isTls) {
       options.tls = {
@@ -58,7 +58,7 @@ if (!redisUrl) {
 
     redis = new Redis(redisUrl, options);
 
-    redis.on("error", (err) => {
+    redis.on("error", (err: any) => {
       const now = Date.now();
       if (now - lastRedisErrorLog > REDIS_LOG_THROTTLE_MS) {
         lastRedisErrorLog = now;
