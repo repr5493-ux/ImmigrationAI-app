@@ -119,7 +119,19 @@ app.get("/health", async (_req, res) => {
       logger.warn("Redis not connected - caching disabled");
     }
 
-    // Register routes
+    // ============================================
+    // Serve static assets early in production
+    // ============================================
+    if (process.env.NODE_ENV === "production") {
+      try {
+        serveStatic(app);
+      } catch (err) {
+        logger.error({ err }, "Failed to setup static file serving");
+      }
+    }
+
+    // Register API routes after static so static asset requests aren't affected by
+    // database/auth middleware that may fail during degraded startup.
     await registerRoutes(httpServer, app);
 
     // ============================================
