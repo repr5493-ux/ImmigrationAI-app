@@ -340,6 +340,72 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Community Section */}
+      <div className="py-20 px-6 bg-slate-900 dark:bg-black border-t border-b border-slate-800">
+        <div className="max-w-6xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <h2 className="text-4xl font-extrabold text-white mb-4 flex items-center justify-center gap-3">
+              <Users size={32} className="text-brand-400" />
+              Join Our Growing Community
+            </h2>
+            <p className="text-xl text-slate-400 max-w-2xl mx-auto">
+              Connect with thousands of Uzbek immigrants and professionals on Telegram. Share experiences, get real-time support, and stay updated with immigration news.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <motion.a
+              href="https://t.me/uzbsociety"
+              target="_blank"
+              rel="noopener noreferrer"
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              whileHover={{ scale: 1.05 }}
+              className="p-8 rounded-2xl bg-gradient-to-br from-blue-900/30 to-blue-800/10 border border-blue-700/30 hover:border-blue-500/50 transition-all cursor-pointer"
+            >
+              <div className="text-blue-400 mb-4">
+                <Users size={32} />
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-2">Uzbek Society Group</h3>
+              <p className="text-slate-300 mb-4">
+                Join our community of 10K+ Uzbek immigrants. Share experiences, ask questions, and get support from people who understand your journey.
+              </p>
+              <div className="flex items-center gap-2 text-blue-400 font-bold">
+                Join on Telegram <ArrowRight size={16} />
+              </div>
+            </motion.a>
+
+            <motion.a
+              href="https://t.me/uzbek_immigrant"
+              target="_blank"
+              rel="noopener noreferrer"
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              whileHover={{ scale: 1.05 }}
+              className="p-8 rounded-2xl bg-gradient-to-br from-brand-900/30 to-brand-800/10 border border-brand-700/30 hover:border-brand-500/50 transition-all cursor-pointer"
+            >
+              <div className="text-brand-400 mb-4">
+                <Globe size={32} />
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-2">Uzbek Immigrant Channel</h3>
+              <p className="text-slate-300 mb-4">
+                Subscribe to get latest immigration news, updates on visa requirements, and valuable resources. 15K+ followers and growing.
+              </p>
+              <div className="flex items-center gap-2 text-brand-400 font-bold">
+                Subscribe on Telegram <ArrowRight size={16} />
+              </div>
+            </motion.a>
+          </div>
+        </div>
+      </div>
+
       {/* CTA Section */}
       <div className="py-24 bg-gradient-to-r from-brand-600 to-purple-600 text-white">
         <div className="container mx-auto px-6 text-center">

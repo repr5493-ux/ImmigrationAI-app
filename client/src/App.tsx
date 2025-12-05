@@ -16,6 +16,7 @@ import LawyerDashboard from "@/pages/lawyer-dashboard";
 import Pricing from "@/pages/pricing";
 import Features from "@/pages/features";
 import Research from "@/pages/research";
+import Help from "@/pages/help";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component, role }: { component: React.ComponentType, role?: 'lawyer' | 'applicant' | 'admin' }) {
@@ -45,6 +46,10 @@ function Router() {
         
         <Route path="/research">
           <Research />
+        </Route>
+
+        <Route path="/help">
+          <Help />
         </Route>
         
         <Route path="/dashboard">

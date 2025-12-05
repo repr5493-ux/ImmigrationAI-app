@@ -64,8 +64,21 @@ export function Navbar() {
               <DropdownMenuItem onClick={() => setLang("en")}>English</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setLang("uz")}>O'zbekcha</DropdownMenuItem>
               <DropdownMenuItem onClick={() => setLang("ru")}>Русский</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLang("de")}>Deutsch</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLang("fr")}>Français</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setLang("es")}>Español</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <Link href="/help">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`${!isScrolled && location === "/" ? "text-white hover:text-white/80 hover:bg-white/10" : ""}`}
+            >
+              Help
+            </Button>
+          </Link>
 
           {user ? (
             <DropdownMenu>
@@ -111,11 +124,18 @@ export function Navbar() {
           </SheetTrigger>
           <SheetContent>
             <div className="flex flex-col gap-4 mt-8">
-              <div className="flex gap-2 mb-4">
+              <div className="flex flex-wrap gap-2 mb-4">
                 <Button variant={lang === 'en' ? 'default' : 'outline'} size="sm" onClick={() => setLang('en')}>EN</Button>
                 <Button variant={lang === 'uz' ? 'default' : 'outline'} size="sm" onClick={() => setLang('uz')}>UZ</Button>
                 <Button variant={lang === 'ru' ? 'default' : 'outline'} size="sm" onClick={() => setLang('ru')}>RU</Button>
+                <Button variant={lang === 'de' ? 'default' : 'outline'} size="sm" onClick={() => setLang('de')}>DE</Button>
+                <Button variant={lang === 'fr' ? 'default' : 'outline'} size="sm" onClick={() => setLang('fr')}>FR</Button>
+                <Button variant={lang === 'es' ? 'default' : 'outline'} size="sm" onClick={() => setLang('es')}>ES</Button>
               </div>
+
+              <Link href="/help">
+                <Button variant="outline" className="w-full justify-start">Help & Support</Button>
+              </Link>
               
               {user ? (
                 <>

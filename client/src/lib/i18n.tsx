@@ -121,6 +121,14 @@ const TRANSLATIONS = {
       noAccount: "Don't have an account?",
       register: "Register",
       back: "Back"
+    },
+    community: {
+      title: "Community & Support",
+      telegramGroup: "Uzbek Society Group",
+      telegramChannel: "Uzbek Immigrant Channel",
+      joinCommunity: "Join our community on Telegram for real-time support and connection with other immigrants",
+      getHelp: "Get Help & Support",
+      needHelp: "Need help? Join our Telegram communities or contact support"
     }
   },
   uz: {
@@ -233,6 +241,14 @@ const TRANSLATIONS = {
       noAccount: "Hisobingiz yo'qmi?",
       register: "Ro'yxatdan O'tish",
       back: "Orqaga"
+    },
+    community: {
+      title: "Jamiyat va Qo'llab-quvvatlash",
+      telegramGroup: "O'zbek Jamiyati Guruhi",
+      telegramChannel: "O'zbek Immigranti Kanali",
+      joinCommunity: "Telegram da bizning jamiygamizga qo'shiling va boshqa immigrantlar bilan aloqada bo'ling",
+      getHelp: "Yordam va Qo'llab-quvvatlash Oling",
+      needHelp: "Yordam kerakmi? Telegram jamiygamizga qo'shiling yoki qo'llab-quvvatlashga murojaat qiling"
     }
   },
   ru: {
@@ -345,6 +361,14 @@ const TRANSLATIONS = {
       noAccount: "Нет аккаунта?",
       register: "Зарегистрироваться",
       back: "Назад"
+    },
+    community: {
+      title: "Сообщество и Поддержка",
+      telegramGroup: "Группа Узбекского Общества",
+      telegramChannel: "Канал Узбекских Иммигрантов",
+      joinCommunity: "Присоединитесь к нашему сообществу в Telegram для получения поддержки в реальном времени",
+      getHelp: "Получить Помощь и Поддержку",
+      needHelp: "Нужна помощь? Присоединитесь к нашим сообществам Telegram или свяжитесь с поддержкой"
     }
   },
   de: {
@@ -457,6 +481,14 @@ const TRANSLATIONS = {
       noAccount: "Sie haben noch kein Konto?",
       register: "Registrieren",
       back: "Zurück"
+    },
+    community: {
+      title: "Gemeinschaft und Unterstützung",
+      telegramGroup: "Usbekische Gesellschaftsgruppe",
+      telegramChannel: "Usbekischer Einwandererkanal",
+      joinCommunity: "Treten Sie unserer Telegram-Gemeinde bei für Echtzeit-Unterstützung und Kontakt mit anderen Einwanderern",
+      getHelp: "Hilfe und Unterstützung Erhalten",
+      needHelp: "Benötigen Sie Hilfe? Treten Sie unseren Telegram-Gemeinschaften bei oder kontaktieren Sie den Support"
     }
   },
   fr: {
@@ -569,6 +601,14 @@ const TRANSLATIONS = {
       noAccount: "Pas encore de compte?",
       register: "S'inscrire",
       back: "Retour"
+    },
+    community: {
+      title: "Communauté et Support",
+      telegramGroup: "Groupe Société Ouzbek",
+      telegramChannel: "Canal Immigrant Ouzbek",
+      joinCommunity: "Rejoignez notre communauté Telegram pour un support en temps réel et la connexion avec d'autres immigrants",
+      getHelp: "Obtenir Aide et Support",
+      needHelp: "Besoin d'aide? Rejoignez nos communautés Telegram ou contactez le support"
     }
   },
   es: {
@@ -681,6 +721,14 @@ const TRANSLATIONS = {
       noAccount: "¿Sin cuenta?",
       register: "Registrarse",
       back: "Atrás"
+    },
+    community: {
+      title: "Comunidad y Apoyo",
+      telegramGroup: "Grupo Sociedad Uzbeka",
+      telegramChannel: "Canal Inmigrante Uzbeko",
+      joinCommunity: "Únete a nuestra comunidad de Telegram para apoyo en tiempo real y conexión con otros inmigrantes",
+      getHelp: "Obtener Ayuda y Apoyo",
+      needHelp: "¿Necesitas ayuda? Únete a nuestras comunidades de Telegram o contacta con soporte"
     }
   }
 };
