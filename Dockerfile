@@ -2,6 +2,10 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
+# Install native build dependencies required by node-gyp/argon2 on Alpine
+RUN apk add --no-cache python3 make g++ linux-headers openssl-dev zlib-dev pkgconfig build-base
+
+# Install dependencies and build the project
 COPY package*.json tsconfig.json ./
 RUN npm ci
 
@@ -9,16 +13,16 @@ COPY . .
 RUN npm run build   # uses your updated package.json to build server + client
 
 # Production stage
+
 FROM node:20-alpine AS production
 WORKDIR /app
 
+# Bring runtime dependencies from the builder to avoid rebuilding native modules
 COPY package*.json tsconfig.json ./
-RUN npm ci --only=production
+COPY --from=builder /app/node_modules ./node_modules
 
-# Copy built server
+# Copy built server and frontend
 COPY --from=builder /app/dist ./dist
-
-# Copy built frontend
 COPY --from=builder /app/client/dist ./client/dist
 
 COPY drizzle.config.ts ./

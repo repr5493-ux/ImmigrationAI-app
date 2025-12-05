@@ -8,7 +8,8 @@ import { errorHandler } from "./middleware/errorHandler";
 import { logger } from "./lib/logger";
 import cookieParser from "cookie-parser";
 import { testConnection } from "./db";
-import { checkRedisConnection, closeQueues } from "./lib/redis";
+import { checkRedisConnection, closeRedis } from "./lib/redis";
+import { closeQueues } from "./lib/queue";
 
 import "dotenv/config";
 
