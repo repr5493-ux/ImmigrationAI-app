@@ -825,25 +825,59 @@ const UploadView = () => {
 
   const handleFiles = async (fileList: File[]) => {
     setUploading(true);
-    // Simulate upload
-    await new Promise(resolve => setTimeout(resolve, 1500));
     
-    const newFiles = fileList.map(file => ({
-      id: Date.now() + Math.random(),
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      uploadedAt: new Date().toISOString(),
-      status: 'analyzed'
-    }));
-    
-    setFiles(prev => [...newFiles, ...prev]);
-    setUploading(false);
-    toast({ 
-      title: t.upload.uploadedSuccess, 
-      description: `${fileList.length} ${t.upload.uploadedDesc}`,
-      className: "bg-green-50 text-green-900 border-green-200"
-    });
+    try {
+      for (const file of fileList) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('documentType', 'application_document');
+        
+        const token = localStorage.getItem('accessToken');
+        const response = await fetch('/api/documents/upload', {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+          credentials: 'include',
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || 'Upload failed');
+        }
+        
+        const uploadedDoc = await response.json();
+        
+        const newFile = {
+          id: uploadedDoc.id,
+          name: uploadedDoc.fileName,
+          size: uploadedDoc.fileSize,
+          type: uploadedDoc.mimeType,
+          uploadedAt: uploadedDoc.createdAt || new Date().toISOString(),
+          status: 'analyzed',
+          url: uploadedDoc.url
+        };
+        
+        setFiles(prev => [newFile as any, ...prev]);
+      }
+      
+      setUploading(false);
+      toast({ 
+        title: t.upload.uploadedSuccess, 
+        description: `${fileList.length} ${t.upload.uploadedDesc}`,
+        className: "bg-green-50 text-green-900 border-green-200"
+      });
+    } catch (error) {
+      setUploading(false);
+      const errorMessage = error instanceof Error ? error.message : 'Upload failed';
+      toast({ 
+        title: 'Upload Error', 
+        description: errorMessage,
+        className: "bg-red-50 text-red-900 border-red-200",
+        variant: 'destructive'
+      });
+    }
   };
 
   const deleteFile = (id: number) => {

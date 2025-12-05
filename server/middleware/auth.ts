@@ -53,13 +53,6 @@ export async function authenticate(
       return res.status(401).json({ message: "User not found" });
     }
 
-    if (!user.emailVerified && req.path !== "/api/auth/verify-email") {
-      return res.status(403).json({ 
-        message: "Email verification required",
-        requiresVerification: true 
-      });
-    }
-
     req.user = {
       ...payload,
       id: payload.userId,

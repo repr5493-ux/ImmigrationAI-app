@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 
-type Language = "en" | "uz" | "ru";
+type Language = "en" | "uz" | "ru" | "de" | "fr" | "es";
 
 interface I18nContextType {
   lang: Language;
@@ -346,6 +346,342 @@ const TRANSLATIONS = {
       register: "Зарегистрироваться",
       back: "Назад"
     }
+  },
+  de: {
+    nav: { login: "Anmelden", start: "Jetzt Starten", features: "Funktionen", pricing: "Preise", partner: "Partner" },
+    hero: { title: "Nach Europa.", sub: "KI-gestützte Einwanderung aus Usbekistan.", cta: "Berechtigung Prüfen", trusted: "Vertraut von 10k+ Personen" },
+    dash: { 
+      welcome: "Willkommen,", roadmap: "Roadmap", docs: "KI Docs", lawyer: "Anwalt", chat: "KI Chat", 
+      logout: "Abmelden", upload: "Dokumente", translate: "Übersetzung", research: "Forschung"
+    },
+    tools: { gen: "Erstellen", dl: "Herunterladen", typing: "KI schreibt...", chatP: "Fragen Sie zu Visa...", clear: "Löschen" },
+    lawyer: { 
+      title: "Partner-Portal", 
+      active: "Aktive Fälle", 
+      rev: "Umsatz", 
+      status: "Status", 
+      pending: "Ausstehend", 
+      approved: "Genehmigt",
+      applications: "Anwendungen",
+      searchPlaceholder: "Antragsteller, Namen, E-Mails durchsuchen..."
+    },
+    pricing: {
+      title: "Wählen Sie Ihren Plan",
+      subtitle: "Starten Sie kostenlos, erweitern Sie sich, während Sie wachsen. Alle Pläne beinhalten unsere KI-gestützte Einwanderungshilfe.",
+      starter: "Starter",
+      professional: "Professionell",
+      enterprise: "Unternehmen",
+      free: "Kostenlos",
+      forever: "für immer",
+      perMonth: "pro Monat",
+      contactUs: "kontaktieren Sie uns",
+      getStarted: "Kostenlos Starten",
+      startTrial: "Kostenlose Testversion Starten",
+      contactSales: "Kontakt zum Vertrieb",
+      mostPopular: "Am Beliebtesten",
+      faq: "Häufig Gestellte Fragen",
+      changePlans: "Kann ich später meine Pläne ändern?",
+      changePlansA: "Ja! Sie können Ihren Plan jederzeit aktualisieren, herabstufen oder kündigen. Änderungen werden sofort wirksam.",
+      paymentMethods: "Welche Zahlungsmethoden akzeptieren Sie?",
+      paymentMethodsA: "Wir akzeptieren alle gängigen Kreditkarten, PayPal und Banktransfers für Unternehmenspläne.",
+      freeTrial: "Gibt es eine kostenlose Testversion?",
+      freeTrialA: "Ja! Der Professional Plan beinhaltet eine 14-tägige kostenlose Testversion. Keine Kreditkarte erforderlich für Starter Plan.",
+      refunds: "Bieten Sie Rückerstattungen an?",
+      refundsA: "Wir bieten eine 30-Tage-Geld-zurück-Garantie für alle kostenpflichtigen Pläne. Kontaktieren Sie den Support für Hilfe."
+    },
+    features: {
+      title: "Alles, Was Sie zum Erfolg Brauchen",
+      subtitle: "Umfassende KI-gestützte Tools, speziell für Einwanderungsfachleute und Antragsteller entwickelt.",
+      ready: "Bereit zu Beginnen?",
+      join: "Schließen Sie sich Tausenden von Benutzern an, die ImmigrationAI für ihre Einwanderungsbedürfnisse vertrauen.",
+      startTrial: "Kostenlose Testversion Starten"
+    },
+    research: {
+      title: "Forschungsbibliothek",
+      subtitle: "Zugriff auf kuratierte Ressourcen zum Einwanderungsrecht, Fallstudien und offizielle Dokumentation",
+      search: "Ressourcen, Vorschriften, Rechtsprechung durchsuchen...",
+      allResources: "Alle Ressourcen",
+      visaRequirements: "Visaanforderungen",
+      caseLaw: "Rechtsprechung",
+      regulations: "Vorschriften",
+      guides: "Leitfäden und Häufig Gestellte Fragen",
+      noResults: "Keine Ressourcen gefunden",
+      tryAdjusting: "Versuchen Sie, Ihre Suche oder Filter anzupassen",
+      source: "Quelle",
+      download: "Herunterladen"
+    },
+    upload: {
+      title: "Dokument-Upload und Analyse",
+      dropFiles: "Dateien hier ablegen oder klicken Sie zum Hochladen",
+      supports: "Unterstützt PDF, DOC, DOCX, JPG, PNG (Max 10MB pro Datei)",
+      chooseFiles: "Dateien Wählen",
+      uploading: "Wird Hochgeladen...",
+      uploaded: "Hochgeladene Dokumente",
+      analyzed: "Analysiert",
+      view: "Anzeigen",
+      delete: "Löschen",
+      uploadedSuccess: "Dateien Hochgeladen",
+      uploadedDesc: "Datei(en) erfolgreich hochgeladen und analysiert",
+      deleted: "Datei Gelöscht",
+      deletedDesc: "Datei erfolgreich entfernt"
+    },
+    translate: {
+      title: "KI-Übersetzung",
+      from: "Von",
+      to: "Zu",
+      textToTranslate: "Text zum Übersetzen",
+      enterText: "Text zum Übersetzen eingeben...",
+      certified: "Beglaubigte Übersetzung anfordern (+$25)",
+      translate: "Übersetzen",
+      translating: "Wird Übersetzt...",
+      result: "Übersetzungsergebnis",
+      willAppear: "Die Übersetzung wird hier angezeigt...",
+      swap: "Tauschen",
+      download: "Herunterladen",
+      complete: "Übersetzung Abgeschlossen",
+      certifiedReady: "Beglaubigte Übersetzung bereit zum Download",
+      aiComplete: "KI-Übersetzung abgeschlossen",
+      downloaded: "Heruntergeladen",
+      saved: "Übersetzung erfolgreich gespeichert",
+      error: "Fehler",
+      enterTextError: "Bitte geben Sie Text zum Übersetzen ein"
+    },
+    auth: {
+      lawyerAccess: "Anwaltzugang",
+      applicantLogin: "Antragstelleranmeldung",
+      enterDetails: "Geben Sie Ihre Daten ein, um auf das Portal zuzugreifen.",
+      email: "E-Mail-Adresse",
+      password: "Passwort",
+      minChars: "Min. 6 Zeichen",
+      signIn: "Anmelden",
+      noAccount: "Sie haben noch kein Konto?",
+      register: "Registrieren",
+      back: "Zurück"
+    }
+  },
+  fr: {
+    nav: { login: "Connexion", start: "Commencer", features: "Fonctionnalités", pricing: "Tarification", partner: "Partenaire" },
+    hero: { title: "Vers l'Europe.", sub: "Immigration IA pour l'Ouzbékistan.", cta: "Vérifier l'Admissibilité", trusted: "Approuvé par 10k+ personnes" },
+    dash: { 
+      welcome: "Bienvenue,", roadmap: "Feuille de route", docs: "Docs IA", lawyer: "Avocat", chat: "Chat IA", 
+      logout: "Déconnexion", upload: "Documents", translate: "Traduction", research: "Recherche"
+    },
+    tools: { gen: "Générer", dl: "Télécharger", typing: "IA écrit...", chatP: "Posez des questions sur les visas...", clear: "Effacer" },
+    lawyer: { 
+      title: "Portail Partenaire", 
+      active: "Dossiers Actifs", 
+      rev: "Revenu", 
+      status: "Statut", 
+      pending: "En Attente", 
+      approved: "Approuvé",
+      applications: "Demandes",
+      searchPlaceholder: "Rechercher des demandeurs, des noms, des e-mails..."
+    },
+    pricing: {
+      title: "Choisissez Votre Plan",
+      subtitle: "Commencez gratuitement, améliorez-vous au fur et à mesure de votre croissance. Tous les plans incluent notre aide à l'immigration basée sur l'IA.",
+      starter: "Démarrage",
+      professional: "Professionnel",
+      enterprise: "Entreprise",
+      free: "Gratuit",
+      forever: "pour toujours",
+      perMonth: "par mois",
+      contactUs: "nous contacter",
+      getStarted: "Commencer Gratuitement",
+      startTrial: "Commencer l'Essai Gratuit",
+      contactSales: "Contacter le Service des Ventes",
+      mostPopular: "Le Plus Populaire",
+      faq: "Questions Fréquemment Posées",
+      changePlans: "Puis-je changer de plan plus tard?",
+      changePlansA: "Oui! Vous pouvez mettre à niveau, rétrograder ou annuler votre plan à tout moment. Les modifications prennent effet immédiatement.",
+      paymentMethods: "Quels modes de paiement acceptez-vous?",
+      paymentMethodsA: "Nous acceptons toutes les principales cartes de crédit, PayPal et les virements bancaires pour les plans d'entreprise.",
+      freeTrial: "Y a-t-il un essai gratuit?",
+      freeTrialA: "Oui! Le plan Professionnel comprend un essai gratuit de 14 jours. Aucune carte de crédit requise pour le plan Démarrage.",
+      refunds: "Offrez-vous des remboursements?",
+      refundsA: "Nous offrons une garantie de remboursement de 30 jours sur tous les plans payants. Contactez le support pour obtenir de l'aide."
+    },
+    features: {
+      title: "Tout Ce que Vous Devez Réussir",
+      subtitle: "Des outils complets basés sur l'IA conçus spécifiquement pour les professionnels de l'immigration et les demandeurs.",
+      ready: "Prêt à Commencer?",
+      join: "Rejoignez des milliers d'utilisateurs qui font confiance à ImmigrationAI pour leurs besoins en matière d'immigration.",
+      startTrial: "Commencer l'Essai Gratuit"
+    },
+    research: {
+      title: "Bibliothèque de Recherche",
+      subtitle: "Accès aux ressources du droit de l'immigration, aux études de cas et à la documentation officielle",
+      search: "Rechercher des ressources, des réglementations, des jurisprudences...",
+      allResources: "Toutes les Ressources",
+      visaRequirements: "Exigences de Visa",
+      caseLaw: "Jurisprudence",
+      regulations: "Réglementations",
+      guides: "Guides et Questions Fréquemment Posées",
+      noResults: "Aucune ressource trouvée",
+      tryAdjusting: "Essayez d'ajuster votre recherche ou vos filtres",
+      source: "Source",
+      download: "Télécharger"
+    },
+    upload: {
+      title: "Téléchargement et Analyse de Documents",
+      dropFiles: "Déposez les fichiers ici ou cliquez pour télécharger",
+      supports: "Supporte PDF, DOC, DOCX, JPG, PNG (Max 10MB par fichier)",
+      chooseFiles: "Choisir des Fichiers",
+      uploading: "Téléchargement en Cours...",
+      uploaded: "Documents Téléchargés",
+      analyzed: "Analysé",
+      view: "Afficher",
+      delete: "Supprimer",
+      uploadedSuccess: "Fichiers Téléchargés",
+      uploadedDesc: "fichier(s) téléchargé(s) et analysé(s) avec succès",
+      deleted: "Fichier Supprimé",
+      deletedDesc: "Fichier supprimé avec succès"
+    },
+    translate: {
+      title: "Traduction IA",
+      from: "De",
+      to: "Vers",
+      textToTranslate: "Texte à Traduire",
+      enterText: "Entrez le texte à traduire...",
+      certified: "Demander une traduction certifiée (+$25)",
+      translate: "Traduire",
+      translating: "Traduction en Cours...",
+      result: "Résultat de la Traduction",
+      willAppear: "La traduction apparaîtra ici...",
+      swap: "Échanger",
+      download: "Télécharger",
+      complete: "Traduction Terminée",
+      certifiedReady: "La traduction certifiée est prête à être téléchargée",
+      aiComplete: "Traduction IA terminée",
+      downloaded: "Téléchargé",
+      saved: "Traduction enregistrée avec succès",
+      error: "Erreur",
+      enterTextError: "Veuillez entrer le texte à traduire"
+    },
+    auth: {
+      lawyerAccess: "Accès Avocat",
+      applicantLogin: "Connexion Demandeur",
+      enterDetails: "Entrez vos coordonnées pour accéder au portail.",
+      email: "Adresse E-mail",
+      password: "Mot de Passe",
+      minChars: "Min. 6 caractères",
+      signIn: "Connexion",
+      noAccount: "Pas encore de compte?",
+      register: "S'inscrire",
+      back: "Retour"
+    }
+  },
+  es: {
+    nav: { login: "Iniciar Sesión", start: "Empezar", features: "Características", pricing: "Precios", partner: "Socio" },
+    hero: { title: "Hacia Europa.", sub: "Inmigración Impulsada por IA para Uzbekistán.", cta: "Verificar Elegibilidad", trusted: "Confiado por 10k+ personas" },
+    dash: { 
+      welcome: "Bienvenido,", roadmap: "Mapa de Ruta", docs: "Documentos IA", lawyer: "Abogado", chat: "Chat IA", 
+      logout: "Cerrar Sesión", upload: "Documentos", translate: "Traducción", research: "Investigación"
+    },
+    tools: { gen: "Generar", dl: "Descargar", typing: "IA escribiendo...", chatP: "Pregunte sobre visas...", clear: "Limpiar" },
+    lawyer: { 
+      title: "Portal de Socio", 
+      active: "Casos Activos", 
+      rev: "Ingresos", 
+      status: "Estado", 
+      pending: "Pendiente", 
+      approved: "Aprobado",
+      applications: "Solicitudes",
+      searchPlaceholder: "Buscar solicitantes, nombres, correos electrónicos..."
+    },
+    pricing: {
+      title: "Elige Tu Plan",
+      subtitle: "Comienza gratis, mejora a medida que creces. Todos los planes incluyen nuestra asistencia de inmigración impulsada por IA.",
+      starter: "Inicial",
+      professional: "Profesional",
+      enterprise: "Empresa",
+      free: "Gratis",
+      forever: "para siempre",
+      perMonth: "por mes",
+      contactUs: "contáctenos",
+      getStarted: "Empezar Gratis",
+      startTrial: "Comenzar Prueba Gratuita",
+      contactSales: "Contactar Ventas",
+      mostPopular: "Más Popular",
+      faq: "Preguntas Frecuentes",
+      changePlans: "¿Puedo cambiar de plan más tarde?",
+      changePlansA: "¡Sí! Puedes actualizar, degradar o cancelar tu plan en cualquier momento. Los cambios surten efecto de inmediato.",
+      paymentMethods: "¿Qué métodos de pago aceptan?",
+      paymentMethodsA: "Aceptamos todas las tarjetas de crédito principales, PayPal y transferencias bancarias para planes empresariales.",
+      freeTrial: "¿Hay una prueba gratuita?",
+      freeTrialA: "¡Sí! El plan Profesional incluye una prueba gratuita de 14 días. No se requiere tarjeta de crédito para el plan Inicial.",
+      refunds: "¿Ofrecen reembolsos?",
+      refundsA: "Ofrecemos una garantía de devolución de dinero de 30 días en todos los planes pagos. Contacta al soporte para obtener ayuda."
+    },
+    features: {
+      title: "Todo lo Que Necesitas para Tener Éxito",
+      subtitle: "Herramientas integrales impulsadas por IA diseñadas específicamente para profesionales de inmigración y solicitantes.",
+      ready: "¿Listo para Comenzar?",
+      join: "Únete a miles de usuarios que confían en ImmigrationAI para sus necesidades de inmigración.",
+      startTrial: "Comenzar Prueba Gratuita"
+    },
+    research: {
+      title: "Biblioteca de Investigación",
+      subtitle: "Acceso a recursos de derecho migratorio, estudios de casos y documentación oficial",
+      search: "Buscar recursos, regulaciones, jurisprudencia...",
+      allResources: "Todos los Recursos",
+      visaRequirements: "Requisitos de Visa",
+      caseLaw: "Jurisprudencia",
+      regulations: "Regulaciones",
+      guides: "Guías y Preguntas Frecuentes",
+      noResults: "No se encontraron recursos",
+      tryAdjusting: "Intenta ajustar tu búsqueda o filtros",
+      source: "Fuente",
+      download: "Descargar"
+    },
+    upload: {
+      title: "Carga y Análisis de Documentos",
+      dropFiles: "Suelta archivos aquí o haz clic para cargar",
+      supports: "Compatible con PDF, DOC, DOCX, JPG, PNG (Máx. 10MB por archivo)",
+      chooseFiles: "Elegir Archivos",
+      uploading: "Cargando...",
+      uploaded: "Documentos Cargados",
+      analyzed: "Analizado",
+      view: "Ver",
+      delete: "Eliminar",
+      uploadedSuccess: "Archivos Cargados",
+      uploadedDesc: "archivo(s) cargado(s) y analizado(s) con éxito",
+      deleted: "Archivo Eliminado",
+      deletedDesc: "Archivo eliminado exitosamente"
+    },
+    translate: {
+      title: "Traducción IA",
+      from: "De",
+      to: "Para",
+      textToTranslate: "Texto a Traducir",
+      enterText: "Ingresa el texto a traducir...",
+      certified: "Solicitar traducción certificada (+$25)",
+      translate: "Traducir",
+      translating: "Traduciendo...",
+      result: "Resultado de la Traducción",
+      willAppear: "La traducción aparecerá aquí...",
+      swap: "Intercambiar",
+      download: "Descargar",
+      complete: "Traducción Completada",
+      certifiedReady: "Traducción certificada lista para descargar",
+      aiComplete: "Traducción de IA completada",
+      downloaded: "Descargado",
+      saved: "Traducción guardada exitosamente",
+      error: "Error",
+      enterTextError: "Por favor ingresa el texto a traducir"
+    },
+    auth: {
+      lawyerAccess: "Acceso Abogado",
+      applicantLogin: "Inicio de Sesión Solicitante",
+      enterDetails: "Ingresa tus datos para acceder al portal.",
+      email: "Correo Electrónico",
+      password: "Contraseña",
+      minChars: "Mín. 6 caracteres",
+      signIn: "Iniciar Sesión",
+      noAccount: "¿Sin cuenta?",
+      register: "Registrarse",
+      back: "Atrás"
+    }
   }
 };
 
@@ -354,7 +690,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const saved = localStorage.getItem("iai_lang") as Language;
-    if (saved && ["en", "uz", "ru"].includes(saved)) {
+    if (saved && ["en", "uz", "ru", "de", "fr", "es"].includes(saved)) {
       setLangState(saved);
     }
   }, []);
