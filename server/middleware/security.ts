@@ -69,21 +69,21 @@ export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: process.env.NODE_ENV === "production" ? 100 : 1000,
   keyGenerator: getSafeClientIp,
-  skip: false,
+  skip: () => false,
 });
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
   keyGenerator: getSafeClientIp,
-  skip: false,
+  skip: () => false,
 });
 
 export const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 20,
   keyGenerator: getSafeClientIp,
-  skip: false,
+  skip: () => false,
 });
 
 export function sanitizeInput(input: string): string {
