@@ -56,19 +56,34 @@ export const helmetMiddleware = helmet({
   contentSecurityPolicy: false, // keep CSP off here to simplify builds; enable as needed
 });
 
+// Safe keyGenerator for rate limiting that works with trust proxy
+function getSafeClientIp(req: any): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (forwarded) {
+    return String(forwarded).split(",")[0].trim();
+  }
+  return req.socket?.remoteAddress || req.connection?.remoteAddress || "unknown";
+}
+
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: process.env.NODE_ENV === "production" ? 100 : 1000,
+  keyGenerator: getSafeClientIp,
+  skip: false,
 });
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  keyGenerator: getSafeClientIp,
+  skip: false,
 });
 
 export const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 20,
+  keyGenerator: getSafeClientIp,
+  skip: false,
 });
 
 export function sanitizeInput(input: string): string {

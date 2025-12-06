@@ -25,7 +25,9 @@ declare module "http" {
 // ============================================
 // FIX #1: RAILWAY PROXY & CORS HEADERS
 // ============================================
-app.set("trust proxy", true);
+// Use numeric trust proxy value to safely trust Railway's reverse proxy
+// See: https://expressjs.com/en/guide/behind-proxies.html
+app.set("trust proxy", 1); // Railway uses one proxy
 app.disable("x-powered-by");
 
 // ============================================
@@ -119,29 +121,12 @@ app.get("/health", async (_req, res) => {
       logger.warn("Redis not connected - caching disabled");
     }
 
-    // ============================================
-    // Serve static assets early in production
-    // ============================================
-    if (process.env.NODE_ENV === "production") {
-      try {
-        serveStatic(app);
-      } catch (err) {
-        logger.error({ err }, "Failed to setup static file serving");
-      }
-    }
-
-    // Register API routes after static so static asset requests aren't affected by
-    // database/auth middleware that may fail during degraded startup.
+    // Register API routes first
     // registerRoutes expects the Express `app` instance (not the HTTP server)
     await registerRoutes(app);
 
     // ============================================
-    // FIX #6: Error handling middleware (LAST)
-    // ============================================
-    app.use(errorHandler);
-
-    // ============================================
-    // FIX #7: Serve static in production
+    // FIX #6: Serve static assets (after routes)
     // ============================================
     if (process.env.NODE_ENV === "production") {
       try {
@@ -153,6 +138,11 @@ app.get("/health", async (_req, res) => {
       const { setupVite } = await import("./vite");
       await setupVite(httpServer, app);
     }
+
+    // ============================================
+    // FIX #7: Error handling middleware (LAST)
+    // ============================================
+    app.use(errorHandler);
 
     // ============================================
     // FIX #8: Start server with proper binding

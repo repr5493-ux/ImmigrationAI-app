@@ -32,10 +32,10 @@ In Railway → Project → Variables, paste these:
 ```
 NODE_ENV=production
 JWT_SECRET=<run: openssl rand -base64 32>
-APP_URL=https://<your-railway-subdomain>.up.railway.app
-HUGGINGFACE_API_TOKEN=hf_<your-token>
-HF_MODEL=OpenAssistant/replit-1b-instruct
+ALLOWED_ORIGINS=https://<your-railway-domain>
 ```
+
+Note: Railway will auto-create `DATABASE_URL` and `REDIS_URL` from plugins. Verify they're set before deploying.
 
 ### Get Your Values
 
@@ -44,18 +44,18 @@ HF_MODEL=OpenAssistant/replit-1b-instruct
 openssl rand -base64 32
 ```
 
-**HUGGINGFACE_API_TOKEN** (free):
+**ALLOWED_ORIGINS**:
+- After first deployment, Railway gives you a domain (e.g., `immigrationai-app-production-xxxx.up.railway.app`)
+- Set this: `https://immigrationai-app-production-xxxx.up.railway.app`
+- The app will auto-allow this origin for CORS
+
+**HUGGINGFACE_API_TOKEN** (optional, for AI):
 1. Go to [huggingface.co](https://huggingface.co) → sign up
 2. Settings → Access Tokens → Create new token (read)
-3. Copy and paste value
+3. Set in Railway: `HUGGINGFACE_API_TOKEN=hf_<your-token>`
 
-**HF_MODEL** (optional, adjust if desired):
-- Current: `OpenAssistant/replit-1b-instruct` (1B, fast, free on HF)
-- Alternatives: `theblackcat102/guanaco-1.3b`, `gpt-j-6b` (check licenses)
-
-**APP_URL**:
-- After first deployment, Railway gives you a domain (e.g., `myapp-production.up.railway.app`)
-- Set this value before running migrations
+**HF_MODEL** (optional, if using HuggingFace AI):
+- Set: `HF_MODEL=OpenAssistant/replit-1b-instruct`
 
 ### Optional: Payments & Email
 
