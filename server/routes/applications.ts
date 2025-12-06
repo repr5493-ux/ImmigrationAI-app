@@ -1,13 +1,15 @@
 import { Router } from "express";
 import { z } from "zod";
 import { db } from "../db";
-import { applications } from "@shared/schema";
+import { applications, users } from "@shared/schema";
 import { eq, and, desc, asc, like, or } from "drizzle-orm";
 import { authenticate, requireRole } from "../middleware/auth";
 import { isValidCountryCode, isValidVisaType, sanitizeInput } from "../middleware/security";
 import { asyncHandler, AppError } from "../middleware/errorHandler";
 import { auditLog } from "../lib/logger";
 import { logger } from "../lib/logger";
+import { emailQueue } from "../lib/queue";
+import { generateApplicationStatusEmail } from "../lib/email";
 
 const router = Router();
 
@@ -225,6 +227,28 @@ router.patch(
       })
       .where(eq(applications.id, id))
       .returning();
+
+    // Send email notification if status changed
+    if (body.status && body.status !== application.status) {
+      const applicant = await db.query.users.findFirst({
+        where: eq(users.id, application.userId),
+      });
+
+      if (applicant) {
+        await emailQueue.add(
+          {
+            to: applicant.email,
+            subject: `Application Status Update - ${body.status.toUpperCase()}`,
+            html: generateApplicationStatusEmail(
+              body.status,
+              applicant.firstName || "Applicant",
+              id
+            ),
+          },
+          { jobId: `app-status-${id}-${Date.now()}` }
+        );
+      }
+    }
 
     await auditLog(userId, "application.update", "application", id, body, req);
 
