@@ -18,6 +18,9 @@ import Checkout from "@/pages/checkout";
 import Features from "@/pages/features";
 import Research from "@/pages/research";
 import Help from "@/pages/help";
+import Privacy from "@/pages/privacy";
+import Terms from "@/pages/terms";
+import Contact from "@/pages/contact";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component, role }: { component: React.ComponentType, role?: 'lawyer' | 'applicant' | 'admin' }) {
@@ -52,6 +55,18 @@ function Router() {
 
         <Route path="/help">
           <Help />
+        </Route>
+
+        <Route path="/privacy">
+          <Privacy />
+        </Route>
+
+        <Route path="/terms">
+          <Terms />
+        </Route>
+
+        <Route path="/contact">
+          <Contact />
         </Route>
         
         <Route path="/dashboard">
